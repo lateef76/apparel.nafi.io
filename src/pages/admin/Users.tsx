@@ -12,12 +12,33 @@ export default function AdminUsers() {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const snapshot = await getDocs(collection(db, "users"));
-        const data = snapshot.docs.map((doc) => ({
+        const [usersSnapshot, ordersSnapshot] = await Promise.all([
+          getDocs(collection(db, "users")),
+          getDocs(collection(db, "orders"))
+        ]);
+
+        const orderCounts: Record<string, number> = {};
+        const totalSpent: Record<string, number> = {};
+        ordersSnapshot.docs.forEach((doc) => {
+          const order = doc.data();
+          // Count order only if it belongs to a user and has been delivered
+          if (order.user_id && order.status === "delivered") {
+            orderCounts[order.user_id] = (orderCounts[order.user_id] || 0) + 1;
+            totalSpent[order.user_id] = (totalSpent[order.user_id] || 0) + (order.total_amount || order.amount || 0);
+          }
+        });
+
+        const data = usersSnapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
+          ordersCount: orderCounts[doc.id] || 0,
+          totalSpent: totalSpent[doc.id] || 0,
         }));
-        setUsers(data);
+        
+        // Sort users from highest spent to lowest
+        const sortedData = data.sort((a, b) => b.totalSpent - a.totalSpent);
+        
+        setUsers(sortedData);
       } catch (error) {
         console.error("Error fetching users:", error);
       } finally {
@@ -53,15 +74,14 @@ export default function AdminUsers() {
           <input
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by name or email"
-            className="w-full pl-10 pr-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-10 pr-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
       </div>
 
       {loading ? (
         <div className="bg-white rounded-xl border p-8 text-center">
-          <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+          <div className="w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
           <p className="text-gray-600">Loading users...</p>
         </div>
       ) : filteredUsers.length === 0 ? (
@@ -72,45 +92,45 @@ export default function AdminUsers() {
       ) : (
         <div className="bg-white rounded-xl border overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 text-gray-600">
-                <tr>
+            <table className="min-w-full text-sm divide-y divide-gray-200">
+              <thead className="bg-gray-50 text-gray-600 border-b border-gray-200">
+                <tr className="divide-x divide-gray-200">
+                  <th className="text-left px-4 py-3 font-semibold w-16">Avatar</th>
                   <th className="text-left px-4 py-3 font-semibold">Name</th>
+                  <th className="text-left px-4 py-3 font-semibold">Phone</th>
                   <th className="text-left px-4 py-3 font-semibold">Email</th>
-                  <th className="text-left px-4 py-3 font-semibold">Role</th>
-                  <th className="text-left px-4 py-3 font-semibold">Joined</th>
+                  <th className="text-center px-4 py-3 font-semibold">Total Orders</th>
+                  <th className="text-right px-4 py-3 font-semibold">Total Spent</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-gray-200">
                 {filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-gray-50">
+                  <tr key={user.id} className="hover:bg-gray-50 divide-x divide-gray-200">
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold">
-                          {(user.full_name || user.displayName || "U")
-                            .charAt(0)
-                            .toUpperCase()}
-                        </div>
-                        <div>
-                          <p className="font-medium text-gray-800">
-                            {user.full_name || user.displayName || "User"}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            {user.phone || "No phone"}
-                          </p>
-                        </div>
+                      <div className="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-semibold">
+                        {(user.full_name || user.displayName || "U")
+                          .charAt(0)
+                          .toUpperCase()}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-gray-700">{user.email}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
-                        {user.role || "user"}
-                      </span>
+                      <p className="font-medium text-gray-800">
+                        {user.full_name || user.displayName || "User"}
+                      </p>
                     </td>
-                    <td className="px-4 py-3 text-gray-600">
-                      {user.created_at
-                        ? new Date(user.created_at).toLocaleDateString()
-                        : "-"}
+                    <td className="px-4 py-3 text-sm text-gray-500">
+                      {user.phone || "-"}
+                    </td>
+                    <td className="px-4 py-3 text-gray-700">{user.email}</td>
+                    <td className="px-4 py-3 text-center">
+                      {user.ordersCount > 0 ? (
+                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 min-w-[1.5rem] justify-center">
+                          {user.ordersCount}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3 text-right text-gray-800 font-semibold whitespace-nowrap">
+                      {user.totalSpent > 0 ? `GH₵ ${user.totalSpent.toFixed(2)}` : null}
                     </td>
                   </tr>
                 ))}
@@ -120,8 +140,8 @@ export default function AdminUsers() {
         </div>
       )}
 
-      <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex items-center gap-3">
-        <FiUsers className="h-5 w-5 text-indigo-600" />
+      <div className="bg-primary-50 border border-primary-100 rounded-xl p-4 flex items-center gap-3">
+        <FiUsers className="h-5 w-5 text-primary-600" />
         <p className="text-sm text-gray-700">
           Want advanced user analytics? We can add segmentation and lifetime
           value metrics.

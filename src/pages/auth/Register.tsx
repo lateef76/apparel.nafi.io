@@ -1,13 +1,11 @@
 // src/pages/auth/Register.jsx
 import { useState, useEffect } from "react";
+import logoNavbar from "../../assets/logo_navbar.png";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { mapAuthError } from "../../contexts/auth/authUtils";
 import { FcGoogle } from "react-icons/fc";
 import {
-  FiUser,
-  FiMail,
-  FiLock,
   FiAlertCircle,
   FiEye,
   FiEyeOff,
@@ -18,7 +16,7 @@ import {
 
 // High-quality fashion image
 const heroImage =
-  "https://images.pexels.com/photos/1082529/pexels-photo-1082529.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2";
+  "https://lh3.googleusercontent.com/p/AF1QipM4u8ngMJlvMbSo_9Jrtwi8l-LJZ9N5LIOlnoQn=s1360-w1360-h1020-rw";
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -29,8 +27,8 @@ export default function Register() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [touched, setTouched] = useState({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [apiError, setApiError] = useState("");
@@ -56,13 +54,11 @@ export default function Register() {
   useEffect(() => {
     if (isSignupSuccess && profile) {
       // After signup, user is regular user, redirect to shop
-      setTimeout(() => {
-        navigate("/shop", { replace: true });
-      }, 1500);
+      navigate("/shop", { replace: true });
     }
   }, [isSignupSuccess, profile, navigate]);
 
-  const validateField = (name, value) => {
+  const validateField = (name: string, value: string) => {
     switch (name) {
       case "fullName":
         if (!value) return "Full name is required";
@@ -88,7 +84,7 @@ export default function Register() {
     }
   };
 
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (touched[name]) {
@@ -97,14 +93,14 @@ export default function Register() {
     }
   };
 
-  const handleBlur = (e) => {
+  const handleBlur = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setTouched((prev) => ({ ...prev, [name]: true }));
     const error = validateField(name, value);
     setErrors((prev) => ({ ...prev, [name]: error }));
   };
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setApiError("");
     setSuccess("");
@@ -204,7 +200,7 @@ export default function Register() {
 
         <div className="grid grid-cols-1 md:grid-cols-2">
           {/* Left Side - Image */}
-          <div className="hidden md:grid place-items-center relative bg-gradient-to-br from-purple-900 to-indigo-900 min-h-[600px]">
+          <div className="hidden md:grid place-items-center relative bg-gradient-to-br from-primary-900 via-primary-800 to-primary-900 min-h-[600px]">
             <img
               src={heroImage}
               alt="Fashion"
@@ -231,15 +227,12 @@ export default function Register() {
             </div>
 
             {/* Brand Logo */}
-            <div className="absolute top-6 md:top-8 left-6 md:left-8 flex items-center space-x-2">
-              <div className="w-8 md:w-10 h-8 md:h-10 bg-white/10 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                <span className="text-lg md:text-xl font-serif font-bold text-white">
-                  N
-                </span>
-              </div>
-              <span className="text-base md:text-xl font-serif font-bold text-white">
-                Nafi's Apparel
-              </span>
+            <div className="absolute top-0 left-6 md:left-8 flex items-center space-x-2">
+              <img
+                src={logoNavbar}
+                alt="Treasure Ghana Logo"
+                className="h-[200px] w-auto object-contain brightness-0 invert"
+              />
             </div>
           </div>
 
@@ -247,19 +240,16 @@ export default function Register() {
           <div className="flex items-center justify-center p-4 sm:p-6 md:p-8 bg-gradient-to-br from-gray-50 to-white max-h-[90vh] md:max-h-[600px] overflow-y-auto">
             <div className="w-full max-w-sm">
               {/* Mobile Logo */}
-              <div className="md:hidden text-center mb-6 sm:mb-8">
-                <div className="inline-flex items-center justify-center w-14 sm:w-16 h-14 sm:h-16 bg-indigo-600 rounded-2xl mb-3 sm:mb-4">
-                  <span className="text-2xl sm:text-3xl font-serif font-bold text-white">
-                    N
-                  </span>
-                </div>
-                <h1 className="text-xl sm:text-2xl font-serif font-bold text-gray-900">
-                  Nafi's Apparel
-                </h1>
+              <div className="md:hidden text-center mb-6 sm:mb-8 flex flex-col items-center">
+                <img
+                  src={logoNavbar}
+                  alt="Treasure Ghana Logo"
+                  className="h-[150px] w-auto object-contain drop-shadow-sm"
+                />
               </div>
 
               {/* Desktop Header */}
-              <div className="hidden md:block text-center mb-6">
+              <div className="hidden md:block text-left mb-6">
                 <h2 className="text-lg md:text-2xl font-serif font-bold text-gray-900 mb-1">
                   Create Account
                 </h2>
@@ -286,11 +276,11 @@ export default function Register() {
               <button
                 onClick={handleGoogleSignIn}
                 disabled={googleLoading}
-                className="w-full bg-white border border-gray-200 text-gray-700 py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl font-medium hover:bg-gray-50 hover:border-indigo-300 transition-all duration-300 flex items-center justify-center space-x-2 sm:space-x-3 mb-3 sm:mb-4 group text-xs sm:text-sm"
+                className="w-full bg-white border border-gray-200 text-gray-700 py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl font-medium hover:bg-gray-50 hover:border-primary-300 transition-all duration-300 flex items-center justify-center space-x-2 sm:space-x-3 mb-3 sm:mb-4 group text-xs sm:text-sm"
               >
                 {googleLoading ? (
                   <>
-                    <div className="w-4 sm:w-5 h-4 sm:h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-4 sm:w-5 h-4 sm:h-5 border-2 border-primary-600 border-t-transparent rounded-full animate-spin"></div>
                     <span>Connecting...</span>
                   </>
                 ) : (
@@ -315,7 +305,6 @@ export default function Register() {
               <form onSubmit={handleSubmit} className="space-y-2 sm:space-y-3">
                 <div>
                   <div className="relative">
-                    <FiUser className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-indigo-600 h-5 w-5" />
                     <input
                       type="text"
                       name="fullName"
@@ -323,10 +312,10 @@ export default function Register() {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="Full name"
-                      className={`w-full px-4 sm:pl-11 sm:pr-4 py-3 sm:py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-all text-sm sm:text-base text-center sm:text-left ${
+                      className={`w-full px-4 sm:pr-4 py-3 sm:py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-all text-sm sm:text-base text-left ${
                         touched.fullName && errors.fullName
                           ? "border-red-300 focus:border-red-500 focus:ring-red-200"
-                          : "border-indigo-200 focus:border-indigo-600 focus:ring-indigo-600 hover:border-indigo-300"
+                          : "border-primary-200 focus:border-primary-600 focus:ring-primary-600 hover:border-primary-300"
                       }`}
                     />
                   </div>
@@ -339,7 +328,6 @@ export default function Register() {
 
                 <div>
                   <div className="relative">
-                    <FiMail className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-indigo-600 h-5 w-5" />
                     <input
                       type="email"
                       name="email"
@@ -347,10 +335,10 @@ export default function Register() {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="Email address"
-                      className={`w-full px-4 sm:pl-11 sm:pr-4 py-3 sm:py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-all text-sm sm:text-base text-center sm:text-left ${
+                      className={`w-full px-4 sm:pr-4 py-3 sm:py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-all text-sm sm:text-base text-left ${
                         touched.email && errors.email
                           ? "border-red-300 focus:border-red-500 focus:ring-red-200"
-                          : "border-indigo-200 focus:border-indigo-600 focus:ring-indigo-600 hover:border-indigo-300"
+                          : "border-primary-200 focus:border-primary-600 focus:ring-primary-600 hover:border-primary-300"
                       }`}
                     />
                   </div>
@@ -361,7 +349,6 @@ export default function Register() {
 
                 <div>
                   <div className="relative">
-                    <FiLock className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-indigo-600 h-5 w-5" />
                     <input
                       type={showPassword ? "text" : "password"}
                       name="password"
@@ -369,16 +356,16 @@ export default function Register() {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="Password"
-                      className={`w-full px-4 sm:pl-11 sm:pr-12 py-3 sm:py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-all text-sm sm:text-base text-center sm:text-left ${
+                      className={`w-full px-4 sm:pr-12 py-3 sm:py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-all text-sm sm:text-base text-left ${
                         touched.password && errors.password
                           ? "border-red-300 focus:border-red-500 focus:ring-red-200"
-                          : "border-indigo-200 focus:border-indigo-600 focus:ring-indigo-600 hover:border-indigo-300"
+                          : "border-primary-200 focus:border-primary-600 focus:ring-primary-600 hover:border-primary-300"
                       }`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-600 hover:text-indigo-700"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-primary-700 hover:text-primary-800"
                     >
                       {showPassword ? (
                         <FiEyeOff className="h-5 w-5" />
@@ -401,7 +388,6 @@ export default function Register() {
 
                 <div>
                   <div className="relative">
-                    <FiLock className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-indigo-600 h-5 w-5" />
                     <input
                       type={showConfirmPassword ? "text" : "password"}
                       name="confirmPassword"
@@ -409,10 +395,10 @@ export default function Register() {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="Confirm password"
-                      className={`w-full px-4 sm:pl-11 sm:pr-12 py-3 sm:py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-all text-sm sm:text-base text-center sm:text-left ${
+                      className={`w-full px-4 sm:pr-12 py-3 sm:py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-all text-sm sm:text-base text-left ${
                         touched.confirmPassword && errors.confirmPassword
                           ? "border-red-300 focus:border-red-500 focus:ring-red-200"
-                          : "border-indigo-200 focus:border-indigo-600 focus:ring-indigo-600 hover:border-indigo-300"
+                          : "border-primary-200 focus:border-primary-600 focus:ring-primary-600 hover:border-primary-300"
                       }`}
                     />
                     <button
@@ -420,7 +406,7 @@ export default function Register() {
                       onClick={() =>
                         setShowConfirmPassword(!showConfirmPassword)
                       }
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-600 hover:text-indigo-700"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-primary-700 hover:text-primary-800"
                     >
                       {showConfirmPassword ? (
                         <FiEyeOff className="h-5 w-5" />
@@ -440,7 +426,7 @@ export default function Register() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 text-white py-2 sm:py-2.5 px-4 rounded-lg font-medium hover:from-indigo-700 hover:to-indigo-800 transition-all transform hover:scale-[1.02] disabled:opacity-50 flex items-center justify-center space-x-2 text-xs sm:text-sm mt-3 sm:mt-4"
+                  className="w-full bg-primary-500 text-neutral-900 py-2.5 rounded-lg font-bold hover:bg-primary-400 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center space-x-2 text-sm mt-3 sm:mt-4 shadow-lg shadow-primary-500/20"
                 >
                   {loading ? (
                     <>
@@ -462,7 +448,7 @@ export default function Register() {
                   Already have an account?{" "}
                   <Link
                     to="/login"
-                    className="text-indigo-600 hover:text-indigo-700 font-medium hover:underline"
+                    className="text-primary-700 hover:text-primary-800 font-medium hover:underline"
                   >
                     Sign in
                   </Link>

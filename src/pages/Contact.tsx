@@ -80,8 +80,8 @@ export default function Contact() {
               <div className="space-y-6">
                 {/* Email */}
                 <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
-                    <FiMail className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" />
+                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-primary-100 rounded-lg flex items-center justify-center">
+                    <FiMail className="w-5 h-5 sm:w-6 sm:h-6 text-primary-600" />
                   </div>
                   <div>
                     <h3 className="font-medium text-gray-900 mb-1 text-sm sm:text-base">
@@ -89,7 +89,7 @@ export default function Contact() {
                     </h3>
                     <a
                       href="mailto:support@modernstore.com"
-                      className="text-indigo-600 hover:text-indigo-700 text-sm sm:text-base"
+                      className="text-primary-600 hover:text-primary-700 text-sm sm:text-base"
                     >
                       support@modernstore.com
                     </a>
@@ -98,8 +98,8 @@ export default function Contact() {
 
                 {/* Phone */}
                 <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
-                    <FiPhone className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" />
+                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-primary-100 rounded-lg flex items-center justify-center">
+                    <FiPhone className="w-5 h-5 sm:w-6 sm:h-6 text-primary-600" />
                   </div>
                   <div>
                     <h3 className="font-medium text-gray-900 mb-1 text-sm sm:text-base">
@@ -107,7 +107,7 @@ export default function Contact() {
                     </h3>
                     <a
                       href="tel:+1234567890"
-                      className="text-indigo-600 hover:text-indigo-700 text-sm sm:text-base"
+                      className="text-primary-600 hover:text-primary-700 text-sm sm:text-base"
                     >
                       +1 (234) 567-890
                     </a>
@@ -116,8 +116,8 @@ export default function Contact() {
 
                 {/* Address */}
                 <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
-                    <FiMapPin className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" />
+                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-primary-100 rounded-lg flex items-center justify-center">
+                    <FiMapPin className="w-5 h-5 sm:w-6 sm:h-6 text-primary-600" />
                   </div>
                   <div>
                     <h3 className="font-medium text-gray-900 mb-1 text-sm sm:text-base">
@@ -135,8 +135,8 @@ export default function Contact() {
 
                 {/* Hours */}
                 <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
-                    <FiClock className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" />
+                  <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 bg-primary-100 rounded-lg flex items-center justify-center">
+                    <FiClock className="w-5 h-5 sm:w-6 sm:h-6 text-primary-600" />
                   </div>
                   <div>
                     <h3 className="font-medium text-gray-900 mb-1 text-sm sm:text-base">
@@ -155,7 +155,7 @@ export default function Contact() {
             </div>
 
             {/* Social Links - Optional */}
-            <div className="bg-indigo-50 rounded-lg p-6 sm:p-8">
+            <div className="bg-primary-50 rounded-lg p-6 sm:p-8">
               <h3 className="font-semibold text-gray-900 mb-4 text-base sm:text-lg">
                 Follow Us
               </h3>
@@ -167,7 +167,7 @@ export default function Contact() {
                   <a
                     key={social}
                     href="#"
-                    className="w-10 h-10 bg-white rounded-full flex items-center justify-center hover:bg-indigo-100 transition-colors text-sm font-medium text-gray-700"
+                    className="w-10 h-10 bg-white rounded-full flex items-center justify-center hover:bg-primary-100 transition-colors text-sm font-medium text-gray-700"
                   >
                     {social[0]}
                   </a>
@@ -275,11 +275,11 @@ export default function Contact() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full sm:w-auto px-8 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium flex items-center justify-center gap-2 text-sm sm:text-base"
+                  className="w-full sm:w-auto px-8 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium flex items-center justify-center gap-2 text-sm sm:text-base"
                 >
                   {submitting ? (
                     <>
-                      <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent" />
+                      <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary-600 border-r-transparent"></div>
                       Sending...
                     </>
                   ) : (

@@ -1,27 +1,54 @@
-// Global type definitions for the application
+// src/types/index.ts
+import { Timestamp } from "firebase/firestore";
 
+/**
+ * Product Variant Definition
+ */
+export interface ProductVariant {
+  id: string;
+  size?: string;
+  color?: string;
+  price: number;
+  stock: number;
+}
+
+/**
+ * Core Product Definition
+ */
 export interface Product {
   id: string;
   name: string;
-  description: string;
+  description?: string;
   price: number;
+  old_price?: number;
+  discount?: number;
   category?: string;
-  images?: string[];
-  imageUrl?: string;
-  stock?: number;
-  created_at?: Date | string;
-  featured?: boolean;
+  image_url: string; // Base image
+  image_urls?: string[]; // Gallery
+  sizes?: string[];
+  colors?: string[];
+  stock: number;
+  rating?: number;
+  created_at?: string;
+  isFeatured?: boolean;
+  variants?: ProductVariant[];
 }
 
-export interface CartItem {
-  id: string;
-  productId: string;
+/**
+ * Item in the Shopping Cart
+ */
+export interface CartItem extends Product {
   quantity: number;
-  product?: Product;
+  cartItemId: string; // Unique ID including variants
   size?: string;
   color?: string;
+  // Backward compatibility with legacy selectedX fields if needed, 
+  // but let's stick to size/color for consistency with Orders.
 }
 
+/**
+ * User Profile Definition
+ */
 export interface User {
   id: string;
   email: string;
@@ -35,34 +62,78 @@ export interface User {
   addresses?: Address[];
 }
 
-export interface Order {
-  id: string;
-  userId: string;
-  items: CartItem[];
-  total: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
-  shippingAddress: Address;
-  createdAt: Date | string;
-  updatedAt?: Date | string;
-}
-
+/**
+ * Shipping Address Definition
+ */
 export interface Address {
   fullName: string;
   email: string;
   phone: string;
-  addressLine1: string;
+  address?: string; // Legacy/General
+  addressLine1?: string;
   addressLine2?: string;
   city: string;
-  state: string;
-  zipCode: string;
+  region?: string;
+  state?: string; // Same as region
+  digitalAddress?: string;
+  zipCode?: string;
   country: string;
 }
 
-export interface NewsletterSubscription {
-  email: string;
-  subscribedAt: Date | string;
+/**
+ * Simplified Order Status
+ */
+export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+
+/**
+ * Order Record from Firestore
+ */
+export interface Order {
+  id?: string;
+  order_number: string;
+  user_id: string;
+  guest_email: string | null;
+  total_amount: number;
+  subtotal: number;
+  shipping_cost: number;
+  shipping_address: Address;
+  notes: string;
+  status: OrderStatus;
+  created_at: Timestamp | string | any;
+  createdAt?: string | Date; // For compatibility
+  items?: OrderItem[];
+  total?: number; // For compatibility
 }
 
+/**
+ * Individual Item within an Order
+ */
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  user_id: string;
+  guest_email?: string | null;
+  product_id: string;
+  product_name: string;
+  image_url?: string | null;
+  size?: string | null;
+  color?: string | null;
+  quantity: number;
+  price: number;
+  total: number;
+  created_at: string;
+}
+
+/**
+ * Intersection for full order details
+ */
+export interface OrderWithItems extends Order {
+  items: OrderItem[];
+}
+
+/**
+ * Review System
+ */
 export interface Review {
   id: string;
   productId: string;
@@ -78,15 +149,22 @@ export interface Review {
   helpful?: number;
 }
 
+/**
+ * Product Rating Statistics
+ */
 export interface ProductRating {
   productId: string;
   averageRating: number;
   totalReviews: number;
   ratingDistribution: {
-    5: number;
-    4: number;
-    3: number;
-    2: number;
-    1: number;
+    [key: number]: number;
   };
+}
+
+/**
+ * Newsletter and Marketing
+ */
+export interface NewsletterSubscription {
+  email: string;
+  subscribedAt: Date | string;
 }

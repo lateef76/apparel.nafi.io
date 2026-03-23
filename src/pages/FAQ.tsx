@@ -42,14 +42,14 @@ export default function FAQ() {
       <div className="mb-8">
         <Link
           to="/shop"
-          className="inline-flex items-center text-sm text-gray-600 hover:text-indigo-600 mb-4 transition-colors"
+          className="inline-flex items-center text-sm text-gray-600 hover:text-primary-600 mb-4 transition-colors"
         >
           <FiArrowLeft className="mr-1" />
           Back to Shop
         </Link>
-        <div className="flex items-center space-x-3 mb-3">
-          <div className="bg-indigo-100 rounded-full p-3">
-            <FiHelpCircle className="h-7 w-7 text-indigo-600" />
+        <div className="flex items-center mb-8">
+          <div className="bg-primary-100 rounded-full p-3">
+            <FiHelpCircle className="h-7 w-7 text-primary-600" />
           </div>
           <h1 className="text-3xl md:text-4xl font-serif font-bold text-gray-800">
             Frequently Asked Questions
@@ -70,10 +70,10 @@ export default function FAQ() {
                 onClick={() => toggleItem(index)}
                 className="w-full flex items-center justify-between text-left"
               >
-                <span className="text-base sm:text-lg font-semibold text-gray-800">
+                <h3 className="text-lg font-semibold text-gray-800">
                   {item.q}
-                </span>
-                <span className="ml-4 text-indigo-600">
+                </h3>
+                <span className="ml-4 text-primary-600">
                   {isOpen ? <FiMinus /> : <FiPlus />}
                 </span>
               </button>
@@ -87,16 +87,21 @@ export default function FAQ() {
         })}
       </div>
 
-      <div className="mt-8 bg-linear-to-r from-indigo-50 to-amber-50 border border-indigo-100 rounded-xl p-6">
-        <p className="text-sm text-gray-700">
-          Still need help? Visit our Contact page for direct support.
-        </p>
-        <Link
-          to="/contact"
-          className="inline-flex mt-3 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
-        >
-          Contact support
-        </Link>
+      <div className="mt-8 bg-gradient-to-r from-primary-50 to-primary-50 border border-primary-100 rounded-xl p-6 flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-800 mb-1">
+            Still have questions?
+          </h3>
+          <p className="text-sm text-gray-600">
+            We're here to help you. Reach out to our customer support team.
+          </p>
+          <Link
+            to="/contact"
+            className="inline-flex mt-3 text-sm font-semibold text-primary-700 hover:text-primary-900"
+          >
+            Contact us
+          </Link>
+        </div>
       </div>
     </div>
   );

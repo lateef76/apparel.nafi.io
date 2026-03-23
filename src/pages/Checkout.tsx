@@ -1,12 +1,11 @@
-// src/pages/Checkout.jsx
-import { useState } from "react";
+import { useState, useActionState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
-import { collection, doc, writeBatch } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { placeOrder } from "../services/orderService";
+import type { CartItem, OrderItem, Order } from "../types";
+
 import {
-  FiTruck,
   FiUser,
   FiMapPin,
   FiHome,
@@ -14,50 +13,69 @@ import {
   FiMail,
   FiCreditCard,
   FiArrowLeft,
-  FiCheckCircle,
   FiAlertCircle,
   FiShield,
   FiLock,
+  FiX,
 } from "react-icons/fi";
 
 export default function Checkout() {
   const { cartItems, cartTotal, clearCart } = useCart();
   const { user, profile } = useAuth();
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [shippingCost, setShippingCost] = useState(0);
-  const [formData, setFormData] = useState({
-    fullName: profile?.full_name || "",
-    email: user?.email || "",
-    phone: "",
-    address: "",
-    city: "",
-    region: "",
-    digitalAddress: "",
-    notes: "",
-  });
+  const [shippingCost] = useState(0);
+  const [selectedProduct, setSelectedProduct] = useState<CartItem | null>(null);
+  
+  const [state, formAction, isPending] = useActionState(
+    async (_prevState: { error: string | null } | null, formData: FormData) => {
+      try {
+        const orderNumber = `ORD-${Date.now()}`;
+        const email = formData.get("email") as string;
+        
+        const orderData: Omit<Order, "id" | "created_at"> = {
+          user_id: user?.uid || "guest",
+          guest_email: !user ? email : null,
+          order_number: orderNumber,
+          total_amount: cartTotal + shippingCost,
+          subtotal: cartTotal,
+          shipping_cost: shippingCost,
+          shipping_address: {
+            fullName: formData.get("fullName") as string,
+            email: email,
+            phone: formData.get("phone") as string,
+            address: formData.get("address") as string,
+            city: formData.get("city") as string,
+            region: formData.get("region") as string,
+            digitalAddress: formData.get("digitalAddress") as string,
+            country: "Ghana",
+          },
+          notes: formData.get("notes") as string,
+          status: "pending",
+        };
 
-  // Calculate shipping based on location
-  const calculateShipping = (city, region) => {
-    if (!city || !region) return 0;
+        const orderItems: Omit<OrderItem, "id" | "order_id" | "created_at">[] = cartItems.map(item => ({
+          user_id: user?.uid || "guest",
+          guest_email: !user ? email : null,
+          product_id: item.id,
+          product_name: item.name,
+          image_url: item.image_url || null,
+          size: item.size || null,
+          color: item.color || null,
+          quantity: item.quantity,
+          price: item.price,
+          total: item.price * item.quantity,
+        }));
 
-    // Free shipping for Greater Accra, Ashanti, and Central regions
-    const freeShippingRegions = [
-      "Greater Accra",
-      "Ashanti",
-      "Central",
-      "Western",
-    ];
-    const isFreeShipping = freeShippingRegions.some((r) =>
-      region.toLowerCase().includes(r.toLowerCase()),
-    );
-
-    return isFreeShipping ? 0 : 50; // Free for major regions, GH₵50 for others
-  };
-
-  const isValidEmail = (value) => /^\S+@\S+\.\S+$/.test(value);
-  const isValidPhone = (value) => /^\+?[0-9\s()-]{7,}$/.test(value);
+        await placeOrder(orderData, orderItems);
+        clearCart();
+        navigate(`/order/${orderNumber}`);
+        return { error: null };
+      } catch (err: any) {
+        return { error: err.message || "Failed to place order" };
+      }
+    },
+    null
+  );
 
   if (cartItems.length === 0) {
     return (
@@ -65,479 +83,280 @@ export default function Checkout() {
         <div className="text-center">
           <FiAlertCircle className="h-16 w-16 text-error mx-auto mb-4" />
           <h2 className="text-2xl font-bold mb-2">Your cart is empty</h2>
-          <button
-            onClick={() => navigate("/shop")}
-            className="btn-primary mt-4"
-          >
-            Continue Shopping
-          </button>
+          <button onClick={() => navigate("/shop")} className="btn-primary mt-4">Continue Shopping</button>
         </div>
       </div>
     );
   }
 
-  function handleChange(e) {
-    const newFormData = {
-      ...formData,
-      [e.target.name]: e.target.value,
-    };
-    setFormData(newFormData);
-
-    // Recalculate shipping when city or region changes
-    if (e.target.name === "city" || e.target.name === "region") {
-      const newShipping = calculateShipping(
-        e.target.name === "city" ? e.target.value : formData.city,
-        e.target.name === "region" ? e.target.value : formData.region,
-      );
-      setShippingCost(newShipping);
-    }
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-
-    // Validate form
-    const requiredFields = ["fullName", "email", "address", "city", "region"];
-    for (const field of requiredFields) {
-      if (!formData[field]) {
-        setError("Please fill in all required fields");
-        setLoading(false);
-        return;
-      }
-    }
-
-    if (!isValidEmail(formData.email)) {
-      setError("Please enter a valid email address");
-      setLoading(false);
-      return;
-    }
-
-    if (formData.phone && !isValidPhone(formData.phone)) {
-      setError("Please enter a valid phone number");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      // Generate order number
-      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-
-      const batch = writeBatch(db);
-      const orderRef = doc(collection(db, "orders"));
-
-      batch.set(orderRef, {
-        user_id: user?.uid || "guest",
-        guest_email: !user ? formData.email : null,
-        order_number: orderNumber,
-        total_amount: cartTotal + shippingCost,
-        subtotal: cartTotal,
-        shipping_cost: shippingCost,
-        shipping_address: {
-          fullName: formData.fullName,
-          email: formData.email,
-          phone: formData.phone,
-          address: formData.address,
-          city: formData.city,
-          region: formData.region,
-          digitalAddress: formData.digitalAddress,
-          country: "Ghana",
-        },
-        notes: formData.notes,
-        status: "pending",
-        created_at: new Date().toISOString(),
-      });
-
-      cartItems.forEach((item) => {
-        const orderItemRef = doc(collection(db, "order_items"));
-        batch.set(orderItemRef, {
-          order_id: orderRef.id,
-          user_id: user?.uid || "guest",
-          guest_email: !user ? formData.email : null,
-          product_id: item.id,
-          product_name: item.name,
-          quantity: item.quantity,
-          price: item.price,
-          total: item.price * item.quantity,
-          created_at: new Date().toISOString(),
-        });
-
-        if (item.stock !== undefined) {
-          const productRef = doc(db, "products", item.id);
-          batch.update(productRef, {
-            stock: (item.stock || 0) - item.quantity,
-          });
-        }
-      });
-
-      await batch.commit();
-
-      // Clear cart
-      clearCart();
-
-      // Redirect to confirmation
-      navigate(`/order-confirmation/${orderNumber}`);
-    } catch (err) {
-      console.error("Checkout error:", err);
-      setError(err.message || "Failed to place order");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-4 py-6 sm:py-8">
-      <button
-        onClick={() => navigate("/cart")}
-        className="flex items-center space-x-2 text-neutral-600 hover:text-primary-600 mb-6"
-      >
-        <FiArrowLeft />
-        <span>Back to Cart</span>
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <button onClick={() => navigate("/cart")} className="btn-secondary px-4 py-2 text-sm mb-6 flex items-center gap-2 transition-all active:scale-95">
+        <FiArrowLeft /> Back to Cart
       </button>
 
-      <h1 className="text-2xl sm:text-3xl font-serif font-bold mb-6 sm:mb-8">
-        Checkout
-      </h1>
+      <h1 className="text-3xl font-serif font-bold mb-8 text-neutral-900 animate-fade-in">Checkout</h1>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-        {/* Checkout Form */}
-        <div className="lg:col-span-2">
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-            {error && (
-              <div className="bg-error-light border border-error text-error px-4 py-3 rounded-lg flex items-center space-x-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-6">
+          <form action={formAction} className="space-y-6 animate-fade-in">
+            {state?.error && (
+              <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl flex items-center space-x-2 animate-shake">
                 <FiAlertCircle className="h-5 w-5" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {/* Guest Checkout Info */}
-            {!user && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-start space-x-3">
-                <FiUser className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-blue-900 mb-1">
-                    Checking out as guest
-                  </p>
-                  <p className="text-xs text-blue-700">
-                    You can track your order using the confirmation email. Want
-                    to save your info?{" "}
-                    <button
-                      type="button"
-                      onClick={() => navigate("/login")}
-                      className="underline font-medium hover:text-blue-900"
-                    >
-                      Sign in
-                    </button>
-                  </p>
-                </div>
+                <span>{state.error}</span>
               </div>
             )}
 
             {/* Contact Information */}
-            <div className="card-classic p-4 sm:p-6">
-              <h2 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4 flex items-center space-x-2">
-                <FiUser className="text-primary-600" />
-                <span>Contact Information</span>
-              </h2>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Full Name <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <FiUser className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-600 h-5 w-5" />
-                    <input
-                      type="text"
-                      name="fullName"
-                      value={formData.fullName}
-                      onChange={handleChange}
-                      className="w-full pl-16 sm:pl-14 pr-4 py-2 sm:py-3 text-sm sm:text-base text-center sm:text-left border-2 border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 bg-white hover:border-indigo-300 transition-all duration-200"
-                      placeholder="Your full name"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Email <span className="text-red-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <FiMail className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-600 h-5 w-5" />
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        className="w-full pl-16 sm:pl-14 pr-4 py-2 sm:py-3 text-sm sm:text-base text-center sm:text-left border-2 border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 bg-white hover:border-indigo-300 transition-all duration-200"
-                        placeholder="your@email.com"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Phone
-                    </label>
-                    <div className="relative">
-                      <FiPhone className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-600 h-5 w-5" />
-                      <input
-                        type="tel"
-                        name="phone"
-                        value={formData.phone}
-                        onChange={handleChange}
-                        className="w-full pl-16 sm:pl-14 pr-4 py-2 sm:py-3 text-sm sm:text-base text-center sm:text-left border-2 border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 bg-white hover:border-indigo-300 transition-all duration-200"
-                        placeholder="Your phone number"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="bg-white p-6 rounded-2xl border border-neutral-100 shadow-sm space-y-4">
+               <h2 className="text-xl font-bold flex items-center gap-2 text-neutral-800">
+                 <FiUser className="text-primary-600" /> Contact Details
+               </h2>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <div className="relative">
+                   <FiUser className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+                   <input 
+                     type="text" 
+                     name="fullName" 
+                     defaultValue={profile?.full_name || ""} 
+                     placeholder="Full Name" 
+                     className="w-full pl-11 pr-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all" 
+                     required 
+                   />
+                 </div>
+                 <div className="relative">
+                   <FiMail className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+                   <input 
+                     type="email" 
+                     name="email" 
+                     defaultValue={user?.email || ""} 
+                     placeholder="Email Address" 
+                     className="w-full pl-11 pr-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all" 
+                     required 
+                   />
+                 </div>
+               </div>
+               <div className="relative">
+                 <FiPhone className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+                 <input 
+                   type="tel" 
+                   name="phone" 
+                   placeholder="Phone Number" 
+                   className="w-full pl-11 pr-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all" 
+                   required 
+                 />
+               </div>
             </div>
 
-            {/* Shipping Address */}
-            <div className="card-classic p-4 sm:p-6">
-              <h2 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4 flex items-center space-x-2">
-                <FiTruck className="text-primary-600" />
-                <span>Shipping Address</span>
-              </h2>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Street Address <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <FiHome className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-600 h-5 w-5" />
-                    <input
-                      type="text"
-                      name="address"
-                      value={formData.address}
-                      onChange={handleChange}
-                      className="w-full pl-16 sm:pl-14 pr-4 py-2 sm:py-3 text-sm sm:text-base text-center sm:text-left border-2 border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 bg-white hover:border-indigo-300 transition-all duration-200"
-                      placeholder="Street address"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      City <span className="text-red-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <FiMapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-600 h-5 w-5" />
-                      <input
-                        type="text"
-                        name="city"
-                        value={formData.city}
-                        onChange={handleChange}
-                        className="w-full pl-16 sm:pl-14 pr-4 py-2 sm:py-3 text-sm sm:text-base text-center sm:text-left border-2 border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 bg-white hover:border-indigo-300 transition-all duration-200"
-                        placeholder="City"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Region <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      name="region"
-                      value={formData.region}
-                      onChange={handleChange}
-                      className="select-kit"
-                      required
-                    >
-                      <option value="">Select Region</option>
-                      <option>Greater Accra</option>
-                      <option>Ashanti</option>
-                      <option>Central</option>
-                      <option>Western</option>
-                      <option>Eastern</option>
-                      <option>Volta</option>
-                      <option>Northern</option>
-                      <option>Upper East</option>
-                      <option>Upper West</option>
-                      <option>Brong-Ahafo</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Ghana Post GPS / Digital Address (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    name="digitalAddress"
-                    value={formData.digitalAddress}
-                    onChange={handleChange}
-                    className="w-full px-4 py-2 sm:py-3 text-sm sm:text-base text-center sm:text-left border-2 border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 bg-white hover:border-indigo-300 transition-all duration-200"
-                    placeholder="e.g., GA-123-4567"
-                  />
-                </div>
-              </div>
+            {/* Delivery Address */}
+            <div className="bg-white p-6 rounded-2xl border border-neutral-100 shadow-sm space-y-4">
+               <h2 className="text-xl font-bold flex items-center gap-2 text-neutral-800">
+                 <FiMapPin className="text-primary-600" /> Delivery Address
+               </h2>
+               <div className="relative">
+                 <FiHome className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
+                 <input 
+                   type="text" 
+                   name="address" 
+                   placeholder="Street Address" 
+                   className="w-full pl-11 pr-4 py-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all" 
+                   required 
+                 />
+               </div>
+               <div className="grid grid-cols-2 gap-4">
+                 <input 
+                   type="text" 
+                   name="city" 
+                   placeholder="City" 
+                   className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all" 
+                   required 
+                 />
+                 <select 
+                   name="region" 
+                   className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all cursor-pointer appearance-none bg-white font-medium" 
+                   required
+                   defaultValue=""
+                 >
+                   <option value="" disabled>Select Region</option>
+                   <option value="Greater Accra">Greater Accra</option>
+                   <option value="Ashanti">Ashanti</option>
+                   <option value="Central">Central</option>
+                   <option value="Western">Western</option>
+                   <option value="Eastern">Eastern</option>
+                   <option value="Volta">Volta</option>
+                   <option value="Northern">Northern</option>
+                   <option value="Upper East">Upper East</option>
+                   <option value="Upper West">Upper West</option>
+                   <option value="Bono">Bono</option>
+                   <option value="Bono East">Bono East</option>
+                   <option value="Ahafo">Ahafo</option>
+                   <option value="Western North">Western North</option>
+                   <option value="Oti">Oti</option>
+                   <option value="Savannah">Savannah</option>
+                   <option value="North East">North East</option>
+                 </select>
+               </div>
+               <div className="relative">
+                 <input 
+                   type="text" 
+                   name="digitalAddress" 
+                   placeholder="Digital Address (Ghana Post GPS)" 
+                   className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all" 
+                 />
+               </div>
+               <div className="relative">
+                 <textarea 
+                   name="notes" 
+                   placeholder="Order Notes (Optional)" 
+                   rows={3}
+                   className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all" 
+                 />
+               </div>
             </div>
 
-            {/* Order Notes */}
-            <div className="card-classic p-4 sm:p-6">
-              <h2 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">
-                Order Notes (Optional)
-              </h2>
-              <textarea
-                name="notes"
-                rows="3"
-                value={formData.notes}
-                onChange={handleChange}
-                className="w-full px-4 py-2 sm:py-3 text-sm sm:text-base text-center sm:text-left border-2 border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 bg-white hover:border-indigo-300 transition-all duration-200"
-                placeholder="Any special instructions for your order?"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary w-full py-3 sm:py-4 text-base sm:text-lg"
+            <button 
+              type="submit" 
+              disabled={isPending} 
+              className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-4 rounded-2xl shadow-lg transition-all transform active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 text-lg shadow-primary-100"
             >
-              {loading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>Processing...</span>
-                </>
-              ) : (
-                <>
-                  <FiCreditCard className="h-5 w-5" />
-                  <span>
-                    Place Order (GH₵{(cartTotal + shippingCost).toFixed(2)})
-                  </span>
-                </>
-              )}
+               {isPending ? (
+                 <div className="flex items-center gap-2">
+                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                   Processing...
+                 </div>
+               ) : (
+                 <><FiCreditCard /> Place Order (GH₵ {(cartTotal + shippingCost).toFixed(2)})</>
+               )}
             </button>
           </form>
         </div>
 
-        {/* Order Summary */}
         <div className="lg:col-span-1">
-          <div className="card-classic p-4 sm:p-6 sticky top-20">
-            <h2 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">
-              Order Summary
-            </h2>
+          <div className="bg-white p-6 rounded-2xl border border-neutral-100 shadow-sm sticky top-20 animate-fade-in delay-75">
+             <h2 className="text-xl font-bold mb-6 text-neutral-800">Order Summary</h2>
+             <div className="space-y-4 mb-6 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+               {cartItems.map(item => (
+                  <div key={item.cartItemId} className="flex justify-between items-start text-sm border-b border-neutral-50 pb-3 last:border-0 last:pb-0 group">
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => setSelectedProduct(item)}
+                        className="w-12 h-12 bg-neutral-100 rounded-lg overflow-hidden shrink-0 relative hover:ring-2 hover:ring-primary-500 transition-all"
+                      >
+                        <img src={item.image_url || item.image_urls?.[0]} alt={item.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                        <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                           <div className="bg-white/90 p-1 rounded-full shadow-sm">
+                             <FiAlertCircle className="h-3 w-3 text-primary-600" />
+                           </div>
+                        </div>
+                      </button>
+                      <div>
+                        <p className="font-medium text-neutral-800 truncate max-w-[120px]">{item.name}</p>
+                        <div className="flex flex-col gap-1 mt-1">
+                          <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider">Qty: {item.quantity}</span>
+                          {( (item.size && item.size.toLowerCase() !== "n/a") || (item.color && item.color.toLowerCase() !== "n/a") ) && (
+                            <div className="flex flex-wrap gap-1">
+                              {item.size && item.size.toLowerCase() !== "n/a" && (
+                                <span className="px-1.5 py-0.5 rounded bg-gray-100 text-[9px] font-black text-gray-500 uppercase">
+                                  {item.size}
+                                </span>
+                              )}
+                              {item.color && item.color.toLowerCase() !== "n/a" && (
+                                <span className="px-1.5 py-0.5 rounded bg-primary-50 text-[9px] font-black text-primary-600 uppercase">
+                                  {item.color}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="font-bold text-neutral-900">GH₵ {(item.price * item.quantity).toFixed(2)}</span>
+                  </div>
+                ))}
+             </div>
+             
+             <div className="border-t border-neutral-50 pt-4 space-y-3">
+               <div className="flex justify-between text-neutral-600">
+                 <span>Subtotal</span>
+                 <span>GH₵ {cartTotal.toFixed(2)}</span>
+               </div>
+               <div className="flex justify-between text-neutral-600">
+                 <span>Delivery</span>
+                 <span className={shippingCost === 0 ? "text-green-600 font-medium" : ""}>
+                   {shippingCost === 0 ? "Free" : `GH₵ ${shippingCost.toFixed(2)}`}
+                 </span>
+               </div>
+               <div className="flex justify-between font-black text-xl text-primary-700 pt-2 border-t border-neutral-50">
+                 <span>Total</span>
+                 <span>GH₵ {(cartTotal + shippingCost).toFixed(2)}</span>
+               </div>
+             </div>
 
-            <div className="space-y-3 mb-4 max-h-96 overflow-y-auto">
-              {cartItems.map((item) => (
-                <div key={item.id} className="flex justify-between text-sm">
-                  <span className="text-neutral-600">
-                    {item.name} x {item.quantity}
-                  </span>
-                  <span className="font-medium">
-                    GH₵{(item.price * item.quantity).toFixed(2)}
-                  </span>
+             <div className="mt-8 pt-6 border-t border-neutral-50 space-y-4">
+                <div className="flex items-center justify-center gap-2 text-green-600 text-sm font-medium">
+                  <FiShield /> Secure SSL Checkout
                 </div>
-              ))}
-            </div>
+                <div className="flex items-center justify-center gap-2 text-neutral-400 text-xs">
+                  <FiLock /> Encrypted Transaction
+                </div>
+             </div>
+          </div>
+        </div>
+      </div>
 
-            <div className="border-t pt-4 space-y-2">
-              <div className="flex justify-between">
-                <span className="text-neutral-600">Subtotal</span>
-                <span className="font-medium">GH₵{cartTotal.toFixed(2)}</span>
+      {/* Product Detail Modal */}
+      {selectedProduct && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in shadow-2xl">
+          <div className="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl animate-scale-up border border-neutral-100">
+            <div className="relative">
+              <button
+                onClick={() => setSelectedProduct(null)}
+                className="absolute top-4 right-4 z-10 p-2 bg-white/80 backdrop-blur rounded-full text-neutral-800 hover:bg-white shadow-md transition-all active:scale-90"
+              >
+                <FiX className="h-4 w-4" />
+              </button>
+              <div className="relative h-64 bg-neutral-50 flex items-center justify-center overflow-hidden">
+                <img
+                  src={selectedProduct.image_url || selectedProduct.image_urls?.[0]}
+                  alt={selectedProduct.name}
+                  className="max-w-full max-h-full object-contain p-4"
+                />
               </div>
-              <div className="flex justify-between">
-                <span className="text-neutral-600">Shipping</span>
-                {shippingCost === 0 ? (
-                  <span className="text-success font-medium">Free</span>
-                ) : (
-                  <span className="font-medium">
-                    GH₵{shippingCost.toFixed(2)}
-                  </span>
+            </div>
+            <div className="p-6">
+              <h3 className="text-xl font-serif font-bold text-neutral-900 mb-4">{selectedProduct.name}</h3>
+              
+              <div className="grid grid-cols-2 gap-3 mb-6">
+                {(selectedProduct.size && selectedProduct.size.toLowerCase() !== "n/a") && (
+                  <div className="p-2.5 bg-neutral-50 rounded-xl border border-neutral-100">
+                    <p className="text-[9px] text-neutral-400 uppercase font-black tracking-widest mb-1">Selected Size</p>
+                    <p className="text-base font-black text-neutral-800">{selectedProduct.size}</p>
+                  </div>
+                )}
+                {(selectedProduct.color && selectedProduct.color.toLowerCase() !== "n/a") && (
+                  <div className="p-2.5 bg-primary-50 rounded-xl border border-primary-100">
+                    <p className="text-[9px] text-primary-400 uppercase font-black tracking-widest mb-1">Selected Color</p>
+                    <p className="text-base font-black text-primary-900">{selectedProduct.color}</p>
+                  </div>
                 )}
               </div>
-              {shippingCost > 0 && (
-                <p className="text-xs text-neutral-500 italic">
-                  * Calculated based on delivery region
-                </p>
-              )}
-              <div className="flex justify-between font-bold text-lg pt-2 border-t">
-                <span>Total</span>
-                <span className="text-primary-700">
-                  GH₵{(cartTotal + shippingCost).toFixed(2)}
-                </span>
-              </div>
-            </div>
 
-            {shippingCost === 0 ? (
-              <div className="mt-4 text-xs text-neutral-500 flex items-center justify-center space-x-2">
-                <FiCheckCircle className="text-success" />
-                <span>Free shipping to your location</span>
-              </div>
-            ) : (
-              <div className="mt-4 bg-blue-50 border border-blue-200 rounded p-2 text-xs text-center text-blue-700">
-                <FiTruck className="inline h-3 w-3 mr-1" />
-                Shipping cost calculated for your area
-              </div>
-            )}
-
-            {/* Trust Signals */}
-            <div className="mt-6 pt-6 border-t space-y-4">
-              {/* Security Badge */}
-              <div className="flex items-center justify-center space-x-2 text-sm text-green-600">
-                <FiShield className="h-5 w-5" />
-                <span className="font-medium">Secure Checkout</span>
-              </div>
-
-              {/* SSL Badge */}
-              <div className="flex items-center justify-center space-x-2 text-xs text-neutral-600">
-                <FiLock className="h-4 w-4" />
-                <span>SSL Encrypted</span>
-              </div>
-
-              {/* Payment Icons */}
-              <div className="text-center">
-                <p className="text-xs text-neutral-500 mb-2">We accept:</p>
-                <div className="flex items-center justify-center gap-2 flex-wrap">
-                  <div className="px-3 py-2 bg-neutral-100 rounded text-xs font-semibold text-neutral-700">
-                    VISA
-                  </div>
-                  <div className="px-3 py-2 bg-neutral-100 rounded text-xs font-semibold text-neutral-700">
-                    MASTERCARD
-                  </div>
-                  <div className="px-3 py-2 bg-neutral-100 rounded text-xs font-semibold text-neutral-700">
-                    MOMO
-                  </div>
+              <div className="flex items-center justify-between pt-4 border-t border-neutral-100">
+                <div>
+                  <p className="text-xs text-neutral-400 font-bold mb-1">Variant Price</p>
+                  <p className="text-xl font-black text-primary-700">GH₵ {selectedProduct.price.toFixed(2)}</p>
                 </div>
-              </div>
-
-              {/* Return Policy Link */}
-              <div className="text-center pt-2">
-                <a
-                  href="/return-policy"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-primary-600 hover:text-primary-700 underline"
+                <button
+                  onClick={() => setSelectedProduct(null)}
+                  className="px-6 py-2.5 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-colors shadow-lg shadow-primary-100"
                 >
-                  30-Day Return Policy
-                </a>
-              </div>
-
-              {/* Money Back Guarantee */}
-              <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
-                <p className="text-xs font-medium text-green-700">
-                  🛡️ 100% Money Back Guarantee
-                </p>
-                <p className="text-xs text-green-600 mt-1">
-                  Shop with confidence
-                </p>
+                  Confirm
+                </button>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

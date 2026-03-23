@@ -20,15 +20,14 @@ export default function Bestsellers() {
           ...doc.data(),
         })) as Product[];
 
-        const featured = data.filter((p) => p.featured);
+        const featured = data.filter((p) => p.isFeatured);
         const sorted = (featured.length > 0 ? featured : data).sort((a, b) => {
-          const ratingA = (a as any).rating || 0;
-          const ratingB = (b as any).rating || 0;
+          const ratingA = a.rating || 0;
+          const ratingB = b.rating || 0;
           if (ratingA === ratingB) {
-            return (
-              (b.created_at ? new Date(b.created_at).getTime() : 0) -
-              (a.created_at ? new Date(a.created_at).getTime() : 0)
-            );
+            const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+            const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+            return timeB - timeA;
           }
           return ratingB - ratingA;
         });
@@ -49,15 +48,15 @@ export default function Bestsellers() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Link
           to="/shop"
-          className="inline-flex items-center text-sm text-gray-600 hover:text-indigo-600 mb-4 transition-colors"
+          className="inline-flex items-center text-sm text-gray-600 hover:text-primary-600 mb-4 transition-colors"
         >
           <FiArrowLeft className="mr-1" />
           Back to Shop
         </Link>
 
         <div className="flex items-center space-x-3 mb-6">
-          <div className="bg-indigo-100 rounded-full p-3">
-            <FiStar className="h-6 w-6 text-indigo-600" />
+          <div className="bg-primary-100 rounded-full p-3">
+            <FiStar className="h-6 w-6 text-primary-600" />
           </div>
           <div>
             <h1 className="text-3xl md:text-4xl font-serif font-bold text-gray-800">
@@ -68,7 +67,7 @@ export default function Bestsellers() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
             {[...Array(6)].map((_, i) => (
               <div
                 key={i}
@@ -77,7 +76,7 @@ export default function Bestsellers() {
             ))}
           </div>
         ) : products.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

@@ -8,6 +8,8 @@ import {
   FiShoppingCart,
   FiTrash2,
   FiShoppingBag,
+  FiArrowLeft,
+  FiCheckCircle,
 } from "react-icons/fi";
 
 export default function Wishlist() {
@@ -15,22 +17,26 @@ export default function Wishlist() {
   const { addToCart } = useCart();
   const [movingToCart, setMovingToCart] = useState<string | null>(null);
 
-  async function handleMoveToCart(productId: string) {
+  async function handleAddFromWishlistToCart(productId: string) {
     const item = wishlist.find((w) => w.productId === productId);
     if (!item?.product) return;
 
     setMovingToCart(productId);
     addToCart(item.product);
-    await removeFromWishlist(productId);
-    setMovingToCart(null);
+    // Removed: await removeFromWishlist(productId);
+
+    // Give brief feedback before resetting
+    setTimeout(() => {
+      setMovingToCart(null);
+    }, 1500);
   }
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading wishlist...</p>
+        <div className="text-center py-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+          <p className="text-gray-500">Loading your wishlist...</p>
         </div>
       </div>
     );
@@ -50,9 +56,9 @@ export default function Wishlist() {
             </p>
             <Link
               to="/shop"
-              className="inline-flex items-center px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm sm:text-base"
+              className="inline-flex items-center px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm sm:text-base"
             >
-              <FiShoppingBag className="mr-2" />
+              <FiArrowLeft className="mr-2" />
               Start Shopping
             </Link>
           </div>
@@ -76,13 +82,15 @@ export default function Wishlist() {
         </div>
 
         {/* Wishlist Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
           {wishlist.map((item) => {
             if (!item.product) return null;
 
             const product = item.product;
             const imageUrl =
-              product.images?.[0] || product.imageUrl || "/placeholder.png";
+              product.image_urls?.[0] ||
+              product.image_url ||
+              "/placeholder.png";
 
             return (
               <div
@@ -109,22 +117,25 @@ export default function Wishlist() {
                 </Link>
 
                 {/* Product Info */}
-                <div className="p-3 sm:p-4">
-                  <Link to={`/product/${product.id}`} className="block mb-2">
-                    <h3 className="font-medium text-gray-900 group-hover:text-indigo-600 transition-colors line-clamp-2 text-sm sm:text-base">
+                <div className="p-2 sm:p-3">
+                  <Link
+                    to={`/product/${product.id}`}
+                    className="block mb-1 sm:mb-2"
+                  >
+                    <h3 className="font-medium text-gray-900 group-hover:text-primary-600 transition-colors line-clamp-1 text-xs sm:text-sm">
                       {product.name}
                     </h3>
                   </Link>
 
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-lg sm:text-xl font-bold text-gray-900">
-                      ${product.price.toFixed(2)}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2 sm:mb-3">
+                    <p className="text-sm sm:text-base font-bold text-gray-900">
+                      GH₵{product.price.toFixed(2)}
                     </p>
                     {product.stock !== undefined &&
                       product.stock > 0 &&
                       product.stock < 10 && (
-                        <span className="text-xs text-orange-600 font-medium">
-                          Only {product.stock} left
+                        <span className="text-[10px] text-orange-600 font-medium">
+                          {product.stock} left
                         </span>
                       )}
                   </div>
@@ -132,16 +143,20 @@ export default function Wishlist() {
                   {/* Action Buttons */}
                   <div className="flex gap-2">
                     <button
-                      onClick={() => handleMoveToCart(product.id)}
+                      onClick={() => handleAddFromWishlistToCart(product.id)}
                       disabled={
                         product.stock === 0 || movingToCart === product.id
                       }
-                      className="flex-1 flex items-center justify-center px-3 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs sm:text-sm font-medium"
+                      className={`flex-1 flex items-center justify-center px-2 py-1.5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95 text-[10px] sm:text-xs font-medium ${
+                        movingToCart === product.id
+                          ? "bg-primary-600 text-white"
+                          : "bg-primary-600 text-white hover:bg-primary-700"
+                      }`}
                     >
                       {movingToCart === product.id ? (
                         <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
-                          Adding...
+                          <FiCheckCircle className="mr-1.5 sm:mr-2" />
+                          Added!
                         </>
                       ) : (
                         <>

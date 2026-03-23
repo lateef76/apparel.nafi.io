@@ -1,56 +1,60 @@
-// src/contexts/cart/CartProvider.jsx
-// This file ONLY exports the Provider component
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { CartContext } from "./CartContext";
 import {
   loadCartFromStorage,
   saveCartToStorage,
-  calculateCartTotal,
-  calculateCartCount,
-  addItemToCart,
-  removeItemFromCart,
-  updateItemQuantity,
+  getCartTotal,
+  getCartCount,
+  addToCart,
+  removeFromCart,
+  updateQuantity,
 } from "./cartUtils";
+import type { CartItem, Product } from "../../types";
 
-export function CartProvider({ children }) {
-  const [cartItems, setCartItems] = useState(() => {
-    return loadCartFromStorage();
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+    const saved = loadCartFromStorage();
+    // Migration: Ensure all existing items have a stable cartItemId
+    return saved.map((item: any) => ({
+      ...item,
+      cartItemId: item.cartItemId || `${item.id}-${item.size || 'no'}-${item.color || 'no'}`
+    }));
   });
 
   useEffect(() => {
     saveCartToStorage(cartItems);
   }, [cartItems]);
 
-  function addToCart(product) {
-    setCartItems((prevItems) => addItemToCart(prevItems, product));
-  }
-
-  function removeFromCart(productId) {
-    setCartItems((prevItems) => removeItemFromCart(prevItems, productId));
-  }
-
-  function updateQuantity(productId, newQuantity) {
+  const addItemToCart = useCallback((product: Product, size?: string, color?: string) => {
+    setCartItems((prevItems) => addToCart(prevItems, product, size, color));
+  }, []);
+  
+  const removeItemFromCart = useCallback((cartItemId: string) => {
+    setCartItems((prevItems) => removeFromCart(prevItems, cartItemId));
+  }, []);
+  
+  const updateItemQuantity = useCallback((cartItemId: string, newQuantity: number) => {
     setCartItems((prevItems) =>
-      updateItemQuantity(prevItems, productId, newQuantity),
+      updateQuantity(prevItems, cartItemId, newQuantity),
     );
-  }
+  }, []);
 
-  function clearCart() {
+  const clearCart = useCallback(() => {
     setCartItems([]);
-  }
+  }, []);
 
-  const cartCount = calculateCartCount(cartItems);
-  const cartTotal = calculateCartTotal(cartItems);
+  const cartCount = useMemo(() => getCartCount(cartItems), [cartItems]);
+  const cartTotal = useMemo(() => getCartTotal(cartItems), [cartItems]);
 
-  const value = {
+  const value = useMemo(() => ({
     cartItems,
     cartCount,
     cartTotal,
-    addToCart,
-    removeFromCart,
-    updateQuantity,
+    addToCart: addItemToCart,
+    removeFromCart: removeItemFromCart,
+    updateQuantity: updateItemQuantity,
     clearCart,
-  };
+  }), [cartItems, cartCount, cartTotal, addItemToCart, removeItemFromCart, updateItemQuantity, clearCart]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

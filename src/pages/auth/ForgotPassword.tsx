@@ -1,20 +1,21 @@
 // src/pages/auth/ForgotPassword.jsx
 import { useState } from "react";
+import logoNavbar from "../../assets/logo_navbar.png";
 import { Link, useNavigate } from "react-router-dom";
 import { sendPasswordResetEmail, fetchSignInMethodsForEmail } from "firebase/auth";
 import { mapAuthError } from "../../contexts/auth/authUtils";
 import { auth } from "../../lib/firebase";
 import {
-  FiMail,
   FiAlertCircle,
   FiCheckCircle,
   FiArrowLeft,
+  FiArrowRight,
   FiX,
 } from "react-icons/fi";
 
 // High-quality fashion image
 const heroImage =
-  "https://images.pexels.com/photos/1021299/pexels-photo-1021299.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2";
+  "https://lh3.googleusercontent.com/p/AF1QipM4u8ngMJlvMbSo_9Jrtwi8l-LJZ9N5LIOlnoQn=s1360-w1360-h1020-rw";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -23,7 +24,7 @@ export default function ForgotPassword() {
   const [success, setSuccess] = useState("");
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
@@ -54,7 +55,7 @@ export default function ForgotPassword() {
       setEmail("");
     } catch (error) {
       console.error("Error:", error);
-      if (error?.code === "auth/user-not-found") {
+      if ((error as any)?.code === "auth/user-not-found") {
         setSuccess(
           "If an account exists for this email, a reset link was sent.",
         );
@@ -83,9 +84,9 @@ export default function ForgotPassword() {
           <FiX className="h-4 sm:h-5 w-4 sm:w-5" />
         </button>
 
-        <div className="flex flex-col md:flex-row md:h-full min-h-screen md:min-h-[550px]">
+        <div className="grid grid-cols-1 md:grid-cols-2">
           {/* Left Side - Image */}
-          <div className="hidden md:block md:w-1/2 relative bg-linear-to-br from-purple-900 to-indigo-900">
+          <div className="hidden md:grid place-items-center relative bg-gradient-to-br from-primary-900 via-primary-800 to-primary-900 min-h-[600px]">
             <img
               src={heroImage}
               alt="Fashion"
@@ -112,26 +113,23 @@ export default function ForgotPassword() {
             </div>
 
             {/* Brand Logo */}
-            <div className="absolute top-6 md:top-8 left-6 md:left-8 flex items-center space-x-2">
-              <div className="w-8 md:w-10 h-8 md:h-10 bg-white/10 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                <span className="text-lg md:text-xl font-serif font-bold text-white">
-                  N
-                </span>
-              </div>
-              <span className="text-base md:text-xl font-serif font-bold text-white">
-                Nafi's Apparel
-              </span>
+            <div className="absolute top-0 left-6 md:left-8 flex items-center space-x-2">
+              <img
+                src={logoNavbar}
+                alt="Treasure Ghana Logo"
+                className="h-[200px] w-auto object-contain brightness-0 invert"
+              />
             </div>
           </div>
 
           {/* Right Side - Form */}
-          <div className="w-full md:w-1/2 flex items-center justify-center p-4 sm:p-6 md:p-8 bg-linear-to-br from-gray-50 to-white min-h-screen md:min-h-auto">
+          <div className="flex items-center justify-center p-4 sm:p-6 md:p-8 bg-gradient-to-br from-gray-50 to-white max-h-[90vh] md:max-h-[600px] overflow-y-auto">
             <div className="w-full max-w-sm">
               {/* Back to Login Link (Mobile) */}
               <div className="md:hidden mb-4">
                 <Link
                   to="/login"
-                  className="inline-flex items-center text-xs sm:text-sm text-indigo-600 hover:text-indigo-700"
+                  className="inline-flex items-center text-xs sm:text-sm text-primary-700 hover:text-primary-800"
                 >
                   <FiArrowLeft className="mr-1 h-3 sm:h-4 w-3 sm:w-4" />
                   Back to login
@@ -139,19 +137,16 @@ export default function ForgotPassword() {
               </div>
 
               {/* Mobile Logo */}
-              <div className="md:hidden text-center mb-6 sm:mb-8">
-                <div className="inline-flex items-center justify-center w-14 sm:w-16 h-14 sm:h-16 bg-indigo-600 rounded-2xl mb-3 sm:mb-4">
-                  <span className="text-2xl sm:text-3xl font-serif font-bold text-white">
-                    N
-                  </span>
-                </div>
-                <h1 className="text-xl sm:text-2xl font-serif font-bold text-gray-900">
-                  Nafi's Apparel
-                </h1>
+              <div className="md:hidden text-center mb-6 sm:mb-8 flex flex-col items-center">
+                <img
+                  src={logoNavbar}
+                  alt="Treasure Ghana Logo"
+                  className="h-[150px] w-auto object-contain drop-shadow-sm"
+                />
               </div>
 
               {/* Desktop Header */}
-              <div className="hidden md:block text-center mb-6">
+              <div className="hidden md:block text-left mb-6">
                 <h2 className="text-lg md:text-2xl font-serif font-bold text-gray-900 mb-1">
                   Forgot Password?
                 </h2>
@@ -168,7 +163,7 @@ export default function ForgotPassword() {
               )}
 
               {success && (
-                <div className="mb-3 sm:mb-4 bg-green-50 border border-green-200 text-green-600 px-3 sm:px-4 py-2 sm:py-3 rounded-xl flex items-center space-x-2">
+                <div className="mb-3 sm:mb-4 bg-green-50 border border-green-200 text-primary-600 px-3 sm:px-4 py-2 sm:py-3 rounded-xl flex items-center space-x-2">
                   <FiCheckCircle className="h-4 sm:h-5 w-4 sm:w-5 shrink-0" />
                   <span className="text-xs sm:text-sm">{success}</span>
                 </div>
@@ -177,13 +172,12 @@ export default function ForgotPassword() {
               <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
                 <div>
                   <div className="relative">
-                    <FiMail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="Email address"
-                      className="w-full pl-10 pr-3 py-2 sm:py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs sm:text-sm"
+                      className="w-full px-4 py-3 sm:py-3 border-2 border-primary-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600 hover:border-primary-300 transition-all text-sm sm:text-base text-left"
                       required
                     />
                   </div>
@@ -192,15 +186,15 @@ export default function ForgotPassword() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-linear-to-r from-indigo-600 to-indigo-700 text-white py-2 sm:py-2.5 px-4 rounded-lg font-medium hover:from-indigo-700 hover:to-indigo-800 transition-all transform hover:scale-[1.02] disabled:opacity-50 flex items-center justify-center space-x-2 text-xs sm:text-sm"
+                  className="w-full bg-primary-500 text-neutral-900 py-2.5 rounded-lg font-bold hover:bg-primary-400 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center space-x-2 text-sm shadow-lg shadow-primary-500/20"
                 >
                   {loading ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      <span>Sending...</span>
-                    </>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                   ) : (
-                    "Send Reset Link"
+                    <>
+                      <span>Send Reset Link</span>
+                      <FiArrowRight className="h-4 w-4" />
+                    </>
                   )}
                 </button>
               </form>
@@ -209,7 +203,7 @@ export default function ForgotPassword() {
               <div className="hidden md:block mt-4 text-center">
                 <Link
                   to="/login"
-                  className="inline-flex items-center text-xs text-indigo-600 hover:text-indigo-700 font-medium"
+                  className="inline-flex items-center text-xs text-primary-700 hover:text-primary-800 font-medium"
                 >
                   <FiArrowLeft className="mr-1 h-3 w-3" />
                   Back to login
@@ -221,14 +215,14 @@ export default function ForgotPassword() {
                 <p className="text-xs text-gray-500">
                   <Link
                     to="/login"
-                    className="text-indigo-600 hover:text-indigo-700 font-medium hover:underline"
+                    className="text-primary-700 hover:text-primary-800 font-medium hover:underline"
                   >
                     Sign in
                   </Link>
                   {" • "}
                   <Link
                     to="/register"
-                    className="text-indigo-600 hover:text-indigo-700 font-medium hover:underline"
+                    className="text-primary-700 hover:text-primary-800 font-medium hover:underline"
                   >
                     Sign up
                   </Link>

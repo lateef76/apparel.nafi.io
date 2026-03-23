@@ -1,0 +1,2 @@
+src/pages/admin/PreviewShop.tsx(6,3): error TS6133: 'FiLayout' is declared but its value is never read.
+src/pages/admin/PreviewShop.tsx(7,3): error TS6133: 'FiSmartphone' is declared but its value is never read.

@@ -10,7 +10,7 @@ export default function NewsletterForm({ size = "small" }) {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
@@ -35,10 +35,10 @@ export default function NewsletterForm({ size = "small" }) {
       inputWrapper: "flex flex-col gap-2",
       field: "relative",
       input:
-        "w-full pl-7 pr-2 py-1.5 bg-slate-800 border border-slate-700 rounded text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-amber-500 text-xs",
-      icon: "absolute left-2 top-1/2 -translate-y-1/2 text-gray-500 h-3 w-3",
+        "w-full pl-7 pr-2 py-1.5 bg-primary-900/40 border border-primary-700/50 rounded text-white placeholder-primary-300 focus:outline-none focus:ring-1 focus:ring-primary-500 text-xs",
+      icon: "absolute left-2 top-1/2 -translate-y-1/2 text-primary-400 h-3 w-3",
       button:
-        "w-full bg-amber-500 text-slate-900 px-3 py-1.5 rounded text-xs font-medium hover:bg-amber-400 transition-colors disabled:opacity-50 flex items-center justify-center space-x-1",
+        "w-full bg-primary-500 text-neutral-900 px-3 py-1.5 rounded text-xs font-medium hover:bg-primary-400 transition-colors disabled:opacity-50 flex items-center justify-center space-x-1",
       buttonIcon: "h-3 w-3",
       successText: "text-xs",
       helperText: "text-[10px]",
@@ -50,10 +50,10 @@ export default function NewsletterForm({ size = "small" }) {
       inputWrapper: "flex flex-col gap-3",
       field: "relative",
       input:
-        "w-full pl-10 pr-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm",
-      icon: "absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 h-4 w-4",
+        "w-full pl-10 pr-3 py-2.5 bg-primary-900/40 border border-primary-700/50 rounded-lg text-white placeholder-primary-300 focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm",
+      icon: "absolute left-3 top-1/2 -translate-y-1/2 text-primary-400 h-4 w-4",
       button:
-        "w-full bg-amber-500 text-slate-900 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-amber-400 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2",
+        "w-full bg-primary-500 text-neutral-900 px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-primary-400 transition-colors disabled:opacity-50 flex items-center justify-center space-x-2",
       buttonIcon: "h-4 w-4",
       successText: "text-sm",
       helperText: "text-xs",
@@ -61,7 +61,7 @@ export default function NewsletterForm({ size = "small" }) {
     },
   };
 
-  const style = sizes[size] || sizes.default;
+  const style = (sizes as Record<string, typeof sizes.default>)[size] || sizes.default;
 
   if (success) {
     return (
@@ -71,13 +71,13 @@ export default function NewsletterForm({ size = "small" }) {
         }
       >
         <FiCheckCircle
-          className={`${size === "small" ? "h-8 w-8" : "h-12 w-12"} text-green-500 mx-auto mb-2`}
+          className={`${size === "small" ? "h-8 w-8" : "h-12 w-12"} text-primary-400 mx-auto mb-2`}
         />
-        <p className={`${style.successText} text-gray-600`}>
+        <p className={`${style.successText} text-primary-100`}>
           {size === "small" ? "Check your email! 📧" : "Check Your Email! 📧"}
         </p>
         {size !== "small" && (
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-primary-200 mt-1">
             We've sent a confirmation link to your inbox.
           </p>
         )}
@@ -89,10 +89,10 @@ export default function NewsletterForm({ size = "small" }) {
     <div>
       {size !== "small" && (
         <>
-          <h3 className="text-lg font-semibold text-white mb-4">
+          <h3 className="text-lg font-semibold text-white mb-2">
             Subscribe to Our Newsletter
           </h3>
-          <p className="text-sm text-gray-400 mb-4">
+          <p className="text-sm text-primary-100/90 mb-4 drop-shadow-sm">
             Get exclusive offers, style tips, and new arrivals directly in your
             inbox.
           </p>
@@ -128,7 +128,7 @@ export default function NewsletterForm({ size = "small" }) {
 
           <button type="submit" disabled={loading} className={style.button}>
             {loading ? (
-              <div className="w-3 h-3 border border-slate-900 border-t-transparent rounded-full animate-spin"></div>
+              <div className="w-3 h-3 border border-neutral-900 border-t-transparent rounded-full animate-spin"></div>
             ) : (
               <>
                 <FiMail className={style.buttonIcon} />
@@ -139,13 +139,13 @@ export default function NewsletterForm({ size = "small" }) {
         </div>
 
         {error && (
-          <div className="flex items-center space-x-1 text-red-400 text-[10px]">
+          <div className="flex items-center space-x-1 text-red-500 text-[10px]">
             <FiAlertCircle className="h-2.5 w-2.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <p className={`${style.helperText} text-gray-500`}>
+        <p className={`${style.helperText} text-primary-50/80`}>
           No spam. Unsubscribe anytime.
         </p>
       </form>

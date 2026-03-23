@@ -6,7 +6,6 @@ export default defineConfig({
   plugins: [
     react({
       // Optimize React refresh for better dev performance
-      fastRefresh: true,
       babel: {
         compact: true,
       },
@@ -28,14 +27,21 @@ export default defineConfig({
       usePolling: false,
       interval: 100,
     },
+    headers: {
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+      "Cross-Origin-Embedder-Policy": "unsafe-none",
+    },
   },
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
-          'icons': ['react-icons/fi'],
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('firebase')) return 'firebase-vendor';
+            if (id.includes('react-router') || id.includes('react-dom') || id.includes('react')) return 'react-vendor';
+            if (id.includes('react-icons')) return 'icons-vendor';
+            return 'vendor';
+          }
         },
       },
     },

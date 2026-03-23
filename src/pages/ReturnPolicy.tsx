@@ -18,15 +18,15 @@ export default function ReturnPolicy() {
       <div className="mb-8">
         <Link
           to="/shop"
-          className="inline-flex items-center text-sm text-gray-600 hover:text-indigo-600 mb-4 transition-colors"
+          className="inline-flex items-center text-sm text-gray-600 hover:text-primary-600 mb-4 transition-colors"
         >
           <FiArrowLeft className="mr-1" />
           Back to Shop
         </Link>
 
         <div className="flex items-center space-x-3 mb-4">
-          <div className="bg-indigo-100 rounded-full p-3">
-            <FiRefreshCw className="h-8 w-8 text-indigo-600" />
+          <div className="bg-primary-100 rounded-full p-3">
+            <FiRefreshCw className="h-8 w-8 text-primary-600" />
           </div>
           <h1 className="text-3xl md:text-4xl font-serif font-bold text-gray-800">
             Return & Exchange Policy
@@ -38,7 +38,7 @@ export default function ReturnPolicy() {
       </div>
 
       {/* Quick Summary */}
-      <div className="bg-linear-to-r from-green-50 to-blue-50 border border-green-200 rounded-xl p-6 mb-8">
+      <div className="bg-gradient-to-r from-primary-50 to-primary-100 border border-primary-200 rounded-xl p-6 mb-8">
         <div className="flex items-start space-x-3">
           <FiShield className="h-6 w-6 text-green-600 shrink-0 mt-1" />
           <div>
@@ -56,19 +56,19 @@ export default function ReturnPolicy() {
       {/* Key Points */}
       <div className="grid md:grid-cols-3 gap-4 mb-8">
         <div className="bg-white border rounded-lg p-4 text-center">
-          <FiClock className="h-8 w-8 text-indigo-600 mx-auto mb-2" />
-          <h3 className="font-semibold mb-1">30 Days</h3>
-          <p className="text-sm text-gray-600">Return window from delivery</p>
+          <FiClock className="h-8 w-8 text-primary-600 mx-auto mb-2" />
+          <h3 className="font-semibold mb-1">30-Day Returns</h3>
+          <p className="text-sm text-gray-600">Free returns on all orders</p>
         </div>
         <div className="bg-white border rounded-lg p-4 text-center">
-          <FiPackage className="h-8 w-8 text-indigo-600 mx-auto mb-2" />
-          <h3 className="font-semibold mb-1">Free Returns</h3>
-          <p className="text-sm text-gray-600">We cover return shipping</p>
+          <FiPackage className="h-8 w-8 text-primary-600 mx-auto mb-2" />
+          <h3 className="font-semibold mb-1">Easy Process</h3>
+          <p className="text-sm text-gray-600">Quick and simple steps</p>
         </div>
         <div className="bg-white border rounded-lg p-4 text-center">
-          <FiRefreshCw className="h-8 w-8 text-indigo-600 mx-auto mb-2" />
-          <h3 className="font-semibold mb-1">Easy Exchange</h3>
-          <p className="text-sm text-gray-600">Swap for different size/color</p>
+          <FiRefreshCw className="h-8 w-8 text-primary-600 mx-auto mb-2" />
+          <h3 className="font-semibold mb-1">Fast Refunds</h3>
+          <p className="text-sm text-gray-600">Processed within 5-7 days</p>
         </div>
       </div>
 
@@ -133,7 +133,7 @@ export default function ReturnPolicy() {
           <h2 className="text-2xl font-semibold mb-4">How to Return</h2>
           <ol className="space-y-4">
             <li className="flex items-start space-x-4">
-              <div className="bg-indigo-100 rounded-full w-8 h-8 flex items-center justify-center shrink-0 font-bold text-indigo-600">
+              <div className="bg-primary-100 rounded-full w-8 h-8 flex items-center justify-center shrink-0 font-bold text-primary-600">
                 1
               </div>
               <div>
@@ -142,7 +142,7 @@ export default function ReturnPolicy() {
                   Email us at{" "}
                   <a
                     href="mailto:returns@nafisapparel.com"
-                    className="text-indigo-600 hover:underline"
+                    className="text-primary-600 hover:underline"
                   >
                     returns@nafisapparel.com
                   </a>{" "}
@@ -151,7 +151,7 @@ export default function ReturnPolicy() {
               </div>
             </li>
             <li className="flex items-start space-x-4">
-              <div className="bg-indigo-100 rounded-full w-8 h-8 flex items-center justify-center shrink-0 font-bold text-indigo-600">
+              <div className="bg-primary-100 rounded-full w-8 h-8 flex items-center justify-center shrink-0 font-bold text-primary-600">
                 2
               </div>
               <div>
@@ -163,7 +163,7 @@ export default function ReturnPolicy() {
               </div>
             </li>
             <li className="flex items-start space-x-4">
-              <div className="bg-indigo-100 rounded-full w-8 h-8 flex items-center justify-center shrink-0 font-bold text-indigo-600">
+              <div className="bg-primary-100 rounded-full w-8 h-8 flex items-center justify-center shrink-0 font-bold text-primary-600">
                 3
               </div>
               <div>
@@ -175,7 +175,7 @@ export default function ReturnPolicy() {
               </div>
             </li>
             <li className="flex items-start space-x-4">
-              <div className="bg-indigo-100 rounded-full w-8 h-8 flex items-center justify-center shrink-0 font-bold text-indigo-600">
+              <div className="bg-primary-100 rounded-full w-8 h-8 flex items-center justify-center shrink-0 font-bold text-primary-600">
                 4
               </div>
               <div>
@@ -215,7 +215,7 @@ export default function ReturnPolicy() {
           <p className="text-gray-700 mb-3">
             Want a different size or color? We make exchanges easy!
           </p>
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="bg-primary-50 border border-primary-100 rounded-lg p-4">
             <p className="text-gray-700">
               Follow the same return process and mention in your email that
               you'd like an exchange. We'll ship your replacement item as soon
@@ -228,12 +228,12 @@ export default function ReturnPolicy() {
         <section className="border-t pt-6">
           <h2 className="text-2xl font-semibold mb-4">Questions?</h2>
           <div className="flex items-center space-x-3 text-gray-700">
-            <FiMail className="h-5 w-5 text-indigo-600" />
+            <FiMail className="h-5 w-5 text-primary-600" />
             <p>
               Contact our customer service team at{" "}
               <a
                 href="mailto:support@nafisapparel.com"
-                className="text-indigo-600 hover:underline font-medium"
+                className="text-primary-600 hover:underline font-medium"
               >
                 support@nafisapparel.com
               </a>
@@ -245,8 +245,8 @@ export default function ReturnPolicy() {
       {/* CTA */}
       <div className="mt-8 text-center">
         <Link
-          to="/shop"
-          className="inline-flex items-center px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium"
+          to="/contact"
+          className="inline-flex items-center px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
         >
           Continue Shopping
           <FiArrowLeft className="ml-2 rotate-180" />

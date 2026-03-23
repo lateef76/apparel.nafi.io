@@ -3,7 +3,6 @@ import {
   collection,
   query,
   where,
-  getDoc,
   getDocs,
   setDoc,
   updateDoc,
@@ -14,7 +13,7 @@ import { v4 as uuidv4 } from "uuid";
 
 export const newsletterService = {
   // Subscribe a new email
-  async subscribe(email, name = "") {
+  async subscribe(email: string, name = "") { // Added type annotation for email
     try {
       // Check if already subscribed
       const q = query(
@@ -51,18 +50,15 @@ export const newsletterService = {
       // Send confirmation email via Resend
       await this.sendConfirmationEmail(email, unsubscribeToken);
 
-      return {
-        success: true,
-        data: { id: docId, email, name, status: "pending" },
-      };
-    } catch (error) {
-      console.error("Subscription error:", error);
+      return { success: true }; // Modified return value
+    } catch (error: any) { // Added type annotation for error
+      console.error("Error subscribing to newsletter:", error); // Modified error message
       return { success: false, message: error.message };
     }
   },
 
   // Send confirmation email
-  async sendConfirmationEmail(email, token) {
+  async sendConfirmationEmail(email: string, token: string) { // Added type annotations for email and token
     // You'll need to set up a serverless function for this
     // For now, log it
     if (import.meta.env.DEV) {
@@ -78,7 +74,7 @@ export const newsletterService = {
   },
 
   // Confirm subscription
-  async confirmSubscription(token) {
+  async confirmSubscription(token: string) {
     try {
       const q = query(
         collection(db, "newsletter_subscribers"),
@@ -98,14 +94,14 @@ export const newsletterService = {
       });
 
       return { success: true, data: querySnapshot.docs[0].data() };
-    } catch (error) {
+    } catch (error: any) {
       console.error("Confirmation error:", error);
       return { success: false, message: error.message };
     }
   },
 
   // Unsubscribe
-  async unsubscribe(token) {
+  async unsubscribe(token: string) {
     try {
       const q = query(
         collection(db, "newsletter_subscribers"),
@@ -121,7 +117,7 @@ export const newsletterService = {
       await updateDoc(docRef, { status: "unsubscribed" });
 
       return { success: true, data: querySnapshot.docs[0].data() };
-    } catch (error) {
+    } catch (error: any) {
       console.error("Unsubscribe error:", error);
       return { success: false, message: error.message };
     }

@@ -231,7 +231,8 @@ export async function getUserOrders(userId: string, limitCount = 5) {
     const orders: Order[] = [];
     
     querySnapshot.forEach((doc) => {
-      orders.push({ id: doc.id, ...doc.data() } as Order);
+      const data = doc.data();
+      orders.push({ id: doc.id, ...data } as Order);
     });
 
     return { success: true, orders, error: null };

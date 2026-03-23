@@ -7,24 +7,22 @@ import {
   FiPackage,
   FiLogOut,
   FiX,
-  FiTag,
-  FiClock,
   FiAlertCircle,
   FiSearch,
   FiHeart,
   FiUser,
-  FiMail,
-  FiInfo,
+  FiHome,
 } from "react-icons/fi";
+import { FaUserShield } from "react-icons/fa";
 
-export default function UserSidebar({ isOpen, onClose }) {
-  const { signOut } = useAuth();
-  const { cartCount } = useCart();
+export default function UserSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const { signOut, profile } = useAuth();
+  useCart();
   const location = useLocation();
   const navigate = useNavigate();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  const isActive = (path) => {
+  const isActive = (path: string) => {
     if (path === "/shop") {
       return (
         location.pathname === "/shop" ||
@@ -37,14 +35,11 @@ export default function UserSidebar({ isOpen, onClose }) {
 
   const navLinks = [
     { path: "/shop", label: "Shop", icon: FiShoppingBag },
-    { path: "/search", label: "Search", icon: FiSearch },
-    { path: "/new-arrivals", label: "New Arrivals", icon: FiClock },
-    { path: "/sale", label: "Sale", icon: FiTag },
+    ...(profile ? [{ path: "/search", label: "Search", icon: FiSearch }] : [{ path: "/", label: "Home", icon: FiHome }]),
     { path: "/wishlist", label: "Wishlist", icon: FiHeart },
     { path: "/account", label: "Account", icon: FiUser },
     { path: "/orders", label: "My Orders", icon: FiPackage },
-    { path: "/contact", label: "Contact", icon: FiMail },
-    { path: "/about", label: "About", icon: FiInfo },
+    ...(profile?.role === 'admin' ? [{ path: "/admin", label: "Admin Panel", icon: FaUserShield }] : []),
   ];
 
   const handleLogoutClick = () => {
@@ -73,18 +68,13 @@ export default function UserSidebar({ isOpen, onClose }) {
       >
         {/* Header with Brand */}
         <div className="px-4 md:px-6 pt-6 pb-4 border-b border-gray-200 bg-white">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-lg flex items-center justify-center">
-                <span className="text-sm font-bold text-white">N</span>
-              </div>
-              <span className="font-serif font-bold text-lg text-gray-900">
-                Nafi's
-              </span>
-            </div>
+          <div className="flex items-center justify-center relative min-h-[40px]">
+            <span className="font-serif font-bold text-xl bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-700 bg-clip-text text-transparent drop-shadow-sm">
+              Treasure Ghana
+            </span>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-lg active:bg-gray-200 transition-colors"
+              className="absolute right-0 p-2 hover:bg-gray-100 rounded-lg active:bg-gray-200 transition-colors"
             >
               <FiX className="w-6 h-6 text-gray-600" />
             </button>
@@ -105,8 +95,8 @@ export default function UserSidebar({ isOpen, onClose }) {
                   transition-all duration-200 font-medium text-sm
                   ${
                     isActive(path)
-                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200"
-                      : "text-gray-700 hover:bg-gray-100 hover:text-indigo-600 active:bg-gray-200"
+                      ? "bg-primary-600 text-white shadow-lg shadow-indigo-200"
+                      : "text-gray-700 hover:bg-gray-100 hover:text-primary-700 active:bg-gray-200"
                   }
                 `}
               >
@@ -123,9 +113,9 @@ export default function UserSidebar({ isOpen, onClose }) {
           <button
             onClick={handleLogoutClick}
             className="flex items-center space-x-3 w-full px-4 py-3 rounded-lg
-              text-red-600 hover:bg-red-50 active:bg-red-100 transition-all duration-200
-              border border-red-200 border-opacity-50 font-medium text-sm
-              hover:border-red-300 hover:border-opacity-100"
+              text-primary-700 hover:bg-primary-50 active:bg-primary-100 transition-all duration-200
+              border border-primary-200 border-opacity-50 font-medium text-sm
+              hover:border-primary-300 hover:border-opacity-100"
           >
             <FiLogOut className="w-5 h-5 flex-shrink-0" />
             <span>Logout</span>
@@ -133,7 +123,7 @@ export default function UserSidebar({ isOpen, onClose }) {
 
           {/* Footer text */}
           <div className="mt-6 pt-4 border-t border-gray-200 text-center">
-            <p className="text-xs text-gray-500 mb-1">© 2024 Nafi's Apparel</p>
+            <p className="text-xs text-gray-500 mb-1">© 2024 Treasure Ghana</p>
             <p className="text-xs text-gray-400">Fashion Forward</p>
           </div>
         </div>
@@ -145,11 +135,11 @@ export default function UserSidebar({ isOpen, onClose }) {
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             onClick={handleCancelLogout}
           />
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in border border-indigo-100">
+          <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in border border-primary-100">
             <div className="flex items-start space-x-4">
               <div className="shrink-0">
-                <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center">
-                  <FiAlertCircle className="h-6 w-6 text-white" />
+                <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center">
+                  <FiAlertCircle className="h-6 w-6 text-primary-700" />
                 </div>
               </div>
               <div className="flex-1">
@@ -171,8 +161,8 @@ export default function UserSidebar({ isOpen, onClose }) {
                     onClick={handleConfirmLogout}
                     className="relative group px-5 py-2 text-sm font-semibold text-white rounded-lg overflow-hidden transition-all duration-300 hover:shadow-lg"
                   >
-                    <div className="absolute inset-0 bg-gradient-to-r from-red-500 to-red-600 transition-transform duration-300 group-hover:scale-105"></div>
-                    <div className="absolute inset-0 bg-gradient-to-r from-red-600 to-red-700 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-primary-700 to-primary-500 transition-transform duration-300 group-hover:scale-105"></div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-primary-700 to-primary-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                     <span className="relative">Logout</span>
                   </button>
                 </div>

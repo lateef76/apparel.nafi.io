@@ -1,8 +1,9 @@
-// src/contexts/cart/cartUtils.js
-// All cart helper functions
+// src/contexts/cart/cartUtils.ts
+import { CartItem, Product } from "../../types";
+
 export const CART_STORAGE_KEY = "cart";
 
-export function loadCartFromStorage() {
+export function loadCartFromStorage(): CartItem[] {
   try {
     const savedCart = localStorage.getItem(CART_STORAGE_KEY);
     return savedCart ? JSON.parse(savedCart) : [];
@@ -12,7 +13,7 @@ export function loadCartFromStorage() {
   }
 }
 
-export function saveCartToStorage(items) {
+export function saveCartToStorage(items: CartItem[]) {
   try {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
   } catch (error) {
@@ -20,36 +21,52 @@ export function saveCartToStorage(items) {
   }
 }
 
-export function calculateCartTotal(items) {
+export const getCartTotal = (items: CartItem[]): number => {
   return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-}
+};
 
-export function calculateCartCount(items) {
+export const getCartCount = (items: CartItem[]): number => {
   return items.reduce((sum, item) => sum + item.quantity, 0);
-}
+};
 
-export function addItemToCart(items, product) {
-  const existingItem = items.find((item) => item.id === product.id);
+export const isInCart = (items: CartItem[], cartItemId: string): boolean => {
+  return items.some((item) => item.cartItemId === cartItemId);
+};
+
+export const addToCart = (items: CartItem[], product: Product, size?: string, color?: string): CartItem[] => {
+  const finalSize = size || "nosize";
+  const finalColor = color || "nocolor";
+  const cartItemId = `${product.id}-${finalSize}-${finalColor}`;
+  
+  const existingItem = items.find((item) => item.cartItemId === cartItemId);
 
   if (existingItem) {
     return items.map((item) =>
-      item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item,
+      item.cartItemId === cartItemId ? { ...item, quantity: item.quantity + 1 } : item,
     );
   }
 
-  return [...items, { ...product, quantity: 1 }];
-}
+  const newItem: CartItem = {
+    ...product,
+    cartItemId,
+    size: size && size.toLowerCase() !== "n/a" ? size : undefined,
+    color: color && color.toLowerCase() !== "n/a" ? color : undefined,
+    quantity: 1
+  };
 
-export function removeItemFromCart(items, productId) {
-  return items.filter((item) => item.id !== productId);
-}
+  return [...items, newItem];
+};
 
-export function updateItemQuantity(items, productId, newQuantity) {
+export const removeFromCart = (items: CartItem[], cartItemId: string): CartItem[] => {
+  return items.filter((item) => item.cartItemId !== cartItemId);
+};
+
+export const updateQuantity = (items: CartItem[], cartItemId: string, newQuantity: number): CartItem[] => {
   if (newQuantity < 1) {
-    return removeItemFromCart(items, productId);
+    return items.filter((item) => item.cartItemId !== cartItemId);
   }
 
   return items.map((item) =>
-    item.id === productId ? { ...item, quantity: newQuantity } : item,
+    item.cartItemId === cartItemId ? { ...item, quantity: newQuantity } : item,
   );
-}
+};

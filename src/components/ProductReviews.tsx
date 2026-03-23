@@ -108,7 +108,7 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
           rating,
           title,
           comment,
-          profile.photoURL,
+          profile.photoURL || undefined,
         );
 
         if (result.success) {
@@ -154,8 +154,8 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
 
   if (loading) {
     return (
-      <div className="py-8 text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
+      <div className="py-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
       </div>
     );
   }
@@ -228,7 +228,7 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
         {user && !userReview && !showReviewForm && (
           <button
             onClick={() => setShowReviewForm(true)}
-            className="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm sm:text-base"
+            className="w-full sm:w-auto px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium text-sm sm:text-base"
           >
             Write a Review
           </button>
@@ -236,10 +236,10 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
 
         {/* User's Existing Review */}
         {userReview && !showReviewForm && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+          <div className="bg-primary-50 border border-primary-100 rounded-lg p-4 mb-4">
             <div className="flex items-start justify-between gap-2 mb-2">
               <div>
-                <p className="text-sm font-medium text-blue-900 mb-1">
+                <p className="text-sm font-medium text-primary-900 mb-1">
                   Your Review
                 </p>
                 <StarRating rating={userReview.rating} size="sm" />
@@ -247,7 +247,7 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
               <div className="flex gap-2">
                 <button
                   onClick={handleEditReview}
-                  className="text-blue-600 hover:text-blue-700 p-1"
+                  className="text-primary-600 hover:text-primary-700 p-1"
                   title="Edit review"
                 >
                   <FiEdit2 className="w-4 h-4" />
@@ -311,7 +311,7 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
                   minLength={5}
                   maxLength={100}
                   placeholder="Sum up your experience"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm sm:text-base"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm sm:text-base"
                 />
               </div>
 
@@ -326,7 +326,7 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
                   minLength={10}
                   rows={5}
                   placeholder="Share your thoughts about this product..."
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none text-sm sm:text-base"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none text-sm sm:text-base"
                 />
               </div>
 
@@ -334,7 +334,7 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors font-medium text-sm sm:text-base"
+                  className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors font-medium text-sm sm:text-base"
                 >
                   {submitting
                     ? "Submitting..."
@@ -386,8 +386,8 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
                       className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-indigo-100 flex items-center justify-center">
-                      <FiUser className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-600" />
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary-100 flex items-center justify-center">
+                      <FiUser className="w-6 h-6 text-primary-600" />
                     </div>
                   )}
 
@@ -425,7 +425,7 @@ export default function ProductReviews({ productId }: ProductReviewsProps) {
                     {/* Helpful Button */}
                     <button
                       onClick={() => handleMarkHelpful(review.id)}
-                      className="mt-3 flex items-center gap-1.5 text-xs sm:text-sm text-gray-600 hover:text-indigo-600 transition-colors"
+                      className="mt-3 flex items-center gap-1.5 text-xs sm:text-sm text-gray-600 hover:600 transition-colors"
                     >
                       <FiThumbsUp className="w-3 h-3 sm:w-4 sm:h-4" />
                       Helpful {review.helpful ? `(${review.helpful})` : ""}

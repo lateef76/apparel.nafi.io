@@ -151,7 +151,7 @@ export default function Search() {
                   onChange={(e) => handleSearchInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && applyFilters()}
                   placeholder="Search products..."
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
                 />
 
                 {/* Suggestions Dropdown */}
@@ -176,7 +176,7 @@ export default function Search() {
 
               <button
                 onClick={applyFilters}
-                className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                className="px-6 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors shadow-sm"
               >
                 Search
               </button>
@@ -211,7 +211,7 @@ export default function Search() {
               )}
               {filters.minPrice && (
                 <span className="px-2 py-1 bg-blue-100 text-blue-700 text-sm rounded">
-                  Min: ${filters.minPrice}
+                  Min: GH₵{filters.minPrice}
                   <button
                     onClick={() =>
                       setFilters({ ...filters, minPrice: undefined })
@@ -224,22 +224,11 @@ export default function Search() {
               )}
               {filters.maxPrice && (
                 <span className="px-2 py-1 bg-blue-100 text-blue-700 text-sm rounded">
-                  Max: ${filters.maxPrice}
+                  Max: GH₵{filters.maxPrice}
                   <button
                     onClick={() =>
                       setFilters({ ...filters, maxPrice: undefined })
                     }
-                    className="ml-1"
-                  >
-                    <FiX size={14} />
-                  </button>
-                </span>
-              )}
-              {(filters.minRating || 0) > 0 && (
-                <span className="px-2 py-1 bg-blue-100 text-blue-700 text-sm rounded">
-                  {filters.minRating}+ ★
-                  <button
-                    onClick={() => setFilters({ ...filters, minRating: 0 })}
                     className="ml-1"
                   >
                     <FiX size={14} />
@@ -259,7 +248,7 @@ export default function Search() {
               )}
               <button
                 onClick={clearFilters}
-                className="text-sm text-blue-600 hover:underline"
+                className="text-sm text-primary-600 hover:underline"
               >
                 Clear all
               </button>
@@ -283,7 +272,7 @@ export default function Search() {
                 onChange={(e) =>
                   setFilters({ ...filters, category: e.target.value })
                 }
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
                 <option value="all">All Categories</option>
                 {categories.map((cat) => (
@@ -310,8 +299,8 @@ export default function Search() {
                           : undefined,
                       })
                     }
-                    placeholder={`$${priceRange.min}`}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={`GH₵${priceRange.min}`}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-primary-500"
                   />
                 </div>
                 <div>
@@ -327,33 +316,13 @@ export default function Search() {
                           : undefined,
                       })
                     }
-                    placeholder={`$${priceRange.max}`}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder={`GH₵${priceRange.max}`}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-primary-500"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="bg-white p-6 rounded-lg shadow-sm">
-              <h3 className="font-semibold mb-4">Rating</h3>
-              <div className="space-y-2">
-                {[4, 3, 2, 1].map((rating) => (
-                  <button
-                    key={rating}
-                    onClick={() =>
-                      setFilters({ ...filters, minRating: rating })
-                    }
-                    className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
-                      filters.minRating === rating
-                        ? "bg-blue-50 text-blue-700"
-                        : "hover:bg-gray-50"
-                    }`}
-                  >
-                    {rating}+ ★
-                  </button>
-                ))}
-              </div>
-            </div>
 
             <div className="bg-white p-6 rounded-lg shadow-sm">
               <label className="flex items-center gap-2">
@@ -363,7 +332,7 @@ export default function Search() {
                   onChange={(e) =>
                     setFilters({ ...filters, inStock: e.target.checked })
                   }
-                  className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                  className="w-4 h-4 text-primary-600 rounded focus:ring-2 focus:ring-primary-500"
                 />
                 <span className="text-sm">In Stock Only</span>
               </label>
@@ -387,7 +356,7 @@ export default function Search() {
                 onChange={(e) =>
                   setFilters({ ...filters, sortBy: e.target.value as any })
                 }
-                className="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
                 <option value="name">Name (A-Z)</option>
                 <option value="price-asc">Price (Low to High)</option>
@@ -399,7 +368,7 @@ export default function Search() {
 
             {/* Products Grid */}
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
                 {[...Array(6)].map((_, i) => (
                   <div
                     key={i}
@@ -408,7 +377,7 @@ export default function Search() {
                 ))}
               </div>
             ) : products.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
                 {products.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
@@ -424,7 +393,7 @@ export default function Search() {
                 </p>
                 <button
                   onClick={clearFilters}
-                  className="text-blue-600 hover:underline"
+                  className="text-primary-600 hover:underline"
                 >
                   Clear all filters
                 </button>

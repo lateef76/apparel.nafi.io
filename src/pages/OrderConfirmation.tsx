@@ -8,7 +8,6 @@ import {
   FiCheckCircle,
   FiPackage,
   FiCalendar,
-  FiDollarSign,
   FiHome,
   FiShoppingBag,
   FiAlertCircle,
@@ -25,9 +24,12 @@ interface OrderItem {
 interface OrderData {
   id: string;
   order_number?: string;
+  user_id?: string;
   status?: string;
   created_at?: string;
   total_amount?: number;
+  subtotal?: number;
+  shipping_cost?: number;
   shipping_address?: {
     fullName?: string;
     email?: string;
@@ -79,7 +81,7 @@ export default function OrderConfirmation() {
         throw new Error("Order not found");
       }
 
-      const orderData = {
+      const orderData: OrderData = {
         id: querySnapshot.docs[0].id,
         ...querySnapshot.docs[0].data(),
       };
@@ -89,6 +91,7 @@ export default function OrderConfirmation() {
       const itemsQ = query(
         collection(db, "order_items"),
         where("order_id", "==", orderData.id),
+        where("user_id", "==", orderData.user_id),
       );
 
       const itemsSnapshot = await getDocs(itemsQ);
@@ -106,7 +109,7 @@ export default function OrderConfirmation() {
       }));
 
       setItems(normalizedItems);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error fetching order:", err);
       setError("Order not found");
     } finally {
@@ -161,14 +164,14 @@ export default function OrderConfirmation() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       {/* Success Header */}
       <div className="text-center mb-8">
-        <div className="bg-success-light rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
-          <FiCheckCircle className="h-10 w-10 text-success" />
+        <div className="bg-gradient-to-br from-amber-500 via-yellow-400 to-amber-600 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-amber-900/20 animate-fade-in">
+          <FiCheckCircle className="h-10 w-10 text-neutral-900" />
         </div>
-        <h1 className="text-3xl font-serif font-bold mb-2">
-          Thank You for Your Order!
+        <h1 className="text-3xl sm:text-4xl font-serif font-bold mb-2 bg-gradient-to-r from-amber-600 to-amber-800 bg-clip-text text-transparent">
+          Order Confirmed!
         </h1>
         <p className="text-neutral-600">
-          Order #{order.order_number} has been placed successfully.
+          Thank you, {shippingAddress.fullName || 'friend'}! Your order has been placed.
         </p>
       </div>
 
@@ -182,8 +185,8 @@ export default function OrderConfirmation() {
           <div className="space-y-3">
             <div className="flex justify-between">
               <span className="text-neutral-600">Status:</span>
-              <span className={getOrderStatusColor(order.status)}>
-                {getOrderStatusText(order.status)}
+              <span className={getOrderStatusColor(order.status || "pending")}>
+                {getOrderStatusText(order.status || "pending")}
               </span>
             </div>
             <div className="flex justify-between">
@@ -192,17 +195,18 @@ export default function OrderConfirmation() {
                 <FiCalendar className="text-neutral-400" />
                 <span>
                   {order.created_at
-                    ? new Date(order.created_at).toLocaleDateString()
+                    ? new Date(
+                        (order.created_at as any).toDate
+                          ? (order.created_at as any).toDate()
+                          : order.created_at
+                      ).toLocaleDateString()
                     : "-"}
                 </span>
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-neutral-600">Total:</span>
-              <span className="flex items-center space-x-1 font-bold text-primary-700">
-                <FiDollarSign />
-                <span>GH₵{order.total_amount?.toFixed(2)}</span>
-              </span>
+            <div className="flex justify-between font-bold text-primary-700">
+              <span className="text-neutral-600 font-normal">Total:</span>
+              <span>GH₵{order.total_amount?.toFixed(2)}</span>
             </div>
           </div>
         </div>
@@ -210,7 +214,7 @@ export default function OrderConfirmation() {
         <div className="card-classic p-6">
           <h2 className="font-semibold mb-4 flex items-center space-x-2">
             <FiHome className="text-primary-600" />
-            <span>Shipping Address</span>
+            <span>Delivery Address</span>
           </h2>
           <div className="space-y-1 text-neutral-600">
             <p>{shippingAddress.fullName}</p>
@@ -225,28 +229,50 @@ export default function OrderConfirmation() {
         </div>
       </div>
 
-      {/* Order Items */}
       <div className="card-classic p-6 mb-8">
-        <h2 className="text-xl font-semibold mb-4">Order Items</h2>
-        <div className="space-y-4">
+        <h2 className="text-xl font-semibold mb-6 flex items-center gap-2 border-b pb-3">
+          <FiShoppingBag className="text-primary-600" />
+          <span>Review Your Order</span>
+        </h2>
+        
+        <div className="space-y-4 mb-6">
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex justify-between items-center py-2 border-b last:border-0"
+              className="flex justify-between items-center py-2 group"
             >
-              <div>
-                <p className="font-medium">{item.product_name}</p>
-                <p className="text-sm text-neutral-500">Qty: {item.quantity}</p>
+              <div className="flex-1">
+                <p className="font-semibold text-neutral-800 group-hover:text-primary-700 transition-colors">
+                  {item.product_name}
+                </p>
+                <p className="text-sm text-neutral-500">Quantity: {item.quantity}</p>
               </div>
-              <p className="font-medium">GH₵{item.total?.toFixed(2)}</p>
+              <p className="font-bold text-neutral-900">
+                GH₵{item.total?.toFixed(2) || (item.quantity * 0).toFixed(2)}
+              </p>
             </div>
           ))}
         </div>
-        <div className="mt-4 pt-4 border-t flex justify-between font-bold">
-          <span>Total</span>
-          <span className="text-primary-700">
-            GH₵{order.total_amount?.toFixed(2)}
-          </span>
+
+        <div className="bg-neutral-50 rounded-xl p-4 sm:p-6 space-y-3 border border-neutral-100">
+          <div className="flex justify-between text-neutral-600">
+            <span>Subtotal</span>
+            <span className="font-medium">GH₵{order.subtotal?.toFixed(2) || '0.00'}</span>
+          </div>
+          <div className="flex justify-between text-neutral-600">
+            <span>Delivery Fee</span>
+            {order.shipping_cost === 0 ? (
+              <span className="text-success font-bold uppercase text-xs px-2 py-1 bg-success-light rounded">Free</span>
+            ) : (
+              <span className="font-medium">GH₵{order.shipping_cost?.toFixed(2) || '0.00'}</span>
+            )}
+          </div>
+          <div className="flex justify-between items-center pt-3 border-t-2 border-dashed border-neutral-200 mt-2">
+            <span className="text-lg font-bold text-neutral-800">Total Paid</span>
+            <span className="text-2xl font-bold font-serif text-primary-700">
+              GH₵{order.total_amount?.toFixed(2)}
+            </span>
+          </div>
         </div>
       </div>
 

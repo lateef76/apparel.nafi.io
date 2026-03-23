@@ -3,33 +3,42 @@ import { useState, useEffect } from "react";
 import {
   collection,
   query,
-  orderBy,
   getDocs,
   updateDoc,
   doc,
   getDoc,
+  where,
 } from "firebase/firestore";
 import { db } from "../../lib/firebase";
 import {
-  FiPackage,
-  FiSearch,
   FiEye,
-  FiCheckCircle,
-  FiXCircle,
-  FiTruck,
-  FiClock,
 } from "react-icons/fi";
+import Modal from "../../components/common/Modal";
 import {
   getOrderStatusColor,
   getOrderStatusText,
 } from "../../utils/orderUtils";
 
 export default function AdminOrders() {
-  const [orders, setOrders] = useState([]);
+  const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [showModal, setShowModal] = useState(false);
+  const [modalConfig, setModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    type: "info" | "danger" | "success" | "warning";
+    onConfirm?: () => void;
+    showCancel?: boolean;
+  }>({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "info",
+  });
 
   useEffect(() => {
     fetchOrders();
@@ -37,13 +46,13 @@ export default function AdminOrders() {
 
   async function fetchOrders() {
     try {
-      const q = query(collection(db, "orders"), orderBy("created_at", "desc"));
+      const q = query(collection(db, "orders"));
 
       const querySnapshot = await getDocs(q);
       const data = [];
 
       for (const docSnap of querySnapshot.docs) {
-        const order = {
+        const order: any = {
           id: docSnap.id,
           ...docSnap.data(),
         };
@@ -62,15 +71,26 @@ export default function AdminOrders() {
         data.push(order);
       }
 
+      const getTime = (v: any) => {
+        if (!v) return 0;
+        if (v.toDate) return v.toDate().getTime();
+        if (typeof v === "number") return v;
+        return new Date(v).getTime();
+      };
+
+      data.sort(
+        (a: any, b: any) => (getTime(b.created_at) || 0) - (getTime(a.created_at) || 0),
+      );
+
       setOrders(data || []);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching orders:", error);
     } finally {
       setLoading(false);
     }
   }
 
-  async function updateOrderStatus(orderId, newStatus) {
+  async function updateOrderStatus(orderId: string, newStatus: string) {
     try {
       const orderRef = doc(db, "orders", orderId);
       await updateDoc(orderRef, { status: newStatus });
@@ -78,20 +98,33 @@ export default function AdminOrders() {
       // Refresh orders
       fetchOrders();
       setShowModal(false);
-    } catch (error) {
-      console.error("Error updating order:", error);
+    } catch (error: any) {
+      console.error("Error updating order status:", error);
+      setModalConfig({
+        isOpen: true,
+        title: "Update Error",
+        message: "Failed to update order status. Please try again.",
+        type: "danger",
+        showCancel: false,
+      });
     }
   }
 
   const filteredOrders = orders.filter(
-    (order) =>
-      order.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.user_profile?.full_name
-        ?.toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      order.user_profile?.email
-        ?.toLowerCase()
-        .includes(searchTerm.toLowerCase()),
+    (order: any) => {
+      const matchesSearch = 
+        order.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        order.user_profile?.full_name
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        order.user_profile?.email
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase());
+          
+      const matchesStatus = statusFilter === "all" || order.status === statusFilter;
+      
+      return matchesSearch && matchesStatus;
+    }
   );
 
   if (loading) {
@@ -115,17 +148,32 @@ export default function AdminOrders() {
         <p className="text-neutral-500 mt-1">Manage customer orders</p>
       </div>
 
-      {/* Search */}
+      {/* Search and Filter */}
       <div className="card-classic p-4">
-        <div className="relative">
-          <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
-          <input
-            type="text"
-            placeholder="   Search by order number or customer..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-classic pl-[3.5rem]"
-          />
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              placeholder="Search by order number or customer..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="input-classic px-4"
+            />
+          </div>
+          <div className="sm:w-48 shrink-0">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="select-kit"
+            >
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="processing">Processing</option>
+              <option value="shipped">Shipped</option>
+              <option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -149,11 +197,13 @@ export default function AdminOrders() {
                 </div>
                 <div className="text-right">
                   <p className="text-sm text-neutral-600">
-                    {new Date(order.created_at).toLocaleDateString()}
+                    {order.created_at?.toDate
+                      ? new Date(order.created_at.toDate()).toLocaleDateString()
+                      : order.created_at
+                      ? new Date(order.created_at).toLocaleDateString()
+                      : "N/A"}
                   </p>
-                  <p className="text-sm font-medium text-primary-700">
-                    ${order.total_amount?.toFixed(2)}
-                  </p>
+                    GH₵{order.total_amount?.toFixed(2)}
                 </div>
               </div>
 
@@ -167,12 +217,10 @@ export default function AdminOrders() {
                       setSelectedOrder(order);
                       setShowModal(true);
                     }}
-                    className="inline-flex items-center px-3 py-2 rounded-lg border border-neutral-200 hover:bg-neutral-50"
-                    aria-label={`Manage order ${order.order_number}`}
-                    style={{ minWidth: 44, minHeight: 44 }}
+                    className="w-10 h-10 flex items-center justify-center bg-primary-500 text-primary-900 rounded-lg hover:bg-primary-600 transition-all shadow-md active:scale-95"
+                    title={`Manage Order #${order.order_number}`}
                   >
-                    <FiEye className="mr-2" />
-                    <span className="text-sm">Manage</span>
+                    <FiEye className="h-5 w-5" />
                   </button>
                 </div>
               </div>
@@ -222,10 +270,14 @@ export default function AdminOrders() {
                     </div>
                   </td>
                   <td className="px-6 py-4 text-neutral-600">
-                    {new Date(order.created_at).toLocaleDateString()}
+                    {order.created_at?.toDate
+                      ? new Date(order.created_at.toDate()).toLocaleDateString()
+                      : order.created_at
+                      ? new Date(order.created_at).toLocaleDateString()
+                      : "N/A"}
                   </td>
                   <td className="px-6 py-4 font-medium text-primary-700">
-                    ${order.total_amount?.toFixed(2)}
+                    GH₵{order.total_amount?.toFixed(2)}
                   </td>
                   <td className="px-6 py-4">
                     <span className={getOrderStatusColor(order.status)}>
@@ -238,10 +290,10 @@ export default function AdminOrders() {
                         setSelectedOrder(order);
                         setShowModal(true);
                       }}
-                      className="btn-outline py-1! px-3!"
+                      className="w-9 h-9 flex items-center justify-center bg-primary-500 text-primary-900 rounded-lg hover:bg-primary-600 transition-all shadow-sm active:scale-95 ml-auto"
+                      title="Manage Order"
                     >
-                      <FiEye className="mr-1" />
-                      Manage
+                      <FiEye className="h-4 w-4" />
                     </button>
                   </td>
                 </tr>
@@ -329,12 +381,21 @@ export default function AdminOrders() {
           </div>
         </div>
       )}
+      <Modal
+        isOpen={modalConfig.isOpen}
+        onClose={() => setModalConfig((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={modalConfig.onConfirm}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        type={modalConfig.type}
+        showCancel={modalConfig.showCancel}
+      />
     </div>
   );
 }
 
-function OrderItems({ orderId }) {
-  const [items, setItems] = useState([]);
+function OrderItems({ orderId }: { orderId: string }) {
+  const [items, setItems] = useState<any[]>([]);
 
   useEffect(() => {
     async function fetchItems() {
@@ -367,7 +428,7 @@ function OrderItems({ orderId }) {
             <span>
               {item.quantity}x {item.product_name}
             </span>
-            <span className="font-medium">${item.total.toFixed(2)}</span>
+            <span className="font-medium">GH₵{item.total.toFixed(2)}</span>
           </div>
         ))}
       </div>

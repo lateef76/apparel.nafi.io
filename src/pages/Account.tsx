@@ -283,7 +283,7 @@ export default function Account() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 600"></div>
       </div>
     );
   }
@@ -320,24 +320,24 @@ export default function Account() {
           </div>
         )}
 
-        <div className="lg:grid lg:grid-cols-12 lg:gap-8">
-          {/* Sidebar */}
-          <div className="lg:col-span-3">
-            <nav className="space-y-1 bg-white rounded-lg shadow-sm p-2">
+        <div className="flex flex-col lg:flex-row lg:gap-8">
+          {/* Sidebar / Tabs */}
+          <div className="lg:w-1/4 mb-6 lg:mb-0">
+            <nav className="flex lg:flex-col p-1 bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto no-scrollbar lg:overflow-visible sticky top-16 z-20 lg:static gap-2 py-2 px-2 sm:px-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`w-full flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors ${
+                    className={`flex-shrink-0 lg:w-full flex items-center justify-center lg:justify-start px-4 sm:px-6 py-3.5 text-sm font-bold rounded-xl transition-all duration-300 border-2 ${
                       activeTab === tab.id
-                        ? 'bg-indigo-50 text-indigo-700'
-                        : 'text-gray-700 hover:bg-gray-50'
+                        ? "bg-primary-600 text-white border-primary-600 shadow-lg shadow-primary-200 scale-[1.02]"
+                        : "text-gray-500 bg-white border-transparent hover:border-primary-100 hover:bg-primary-50 hover:text-primary-700"
                     }`}
                   >
-                    <Icon className="mr-3 h-5 w-5" />
-                    {tab.label}
+                    <Icon className="lg:mr-3 h-5 w-5" />
+                    <span className="ml-2 lg:ml-0 whitespace-nowrap">{tab.label}</span>
                   </button>
                 );
               })}
@@ -345,8 +345,8 @@ export default function Account() {
           </div>
 
           {/* Main Content */}
-          <div className="mt-6 lg:mt-0 lg:col-span-9">
-            <div className="bg-white rounded-lg shadow-sm">
+          <div className="flex-1">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 min-h-[500px]">
               {/* Profile Tab */}
               {activeTab === 'profile' && (
                 <div className="p-6">
@@ -355,7 +355,7 @@ export default function Account() {
                     {!editingProfile && (
                       <button
                         onClick={() => setEditingProfile(true)}
-                        className="flex items-center text-indigo-600 hover:text-indigo-700"
+                        className="flex items-center text-primary-600 hover:text-primary-700"
                       >
                         <FiEdit2 className="mr-1" />
                         Edit
@@ -364,25 +364,25 @@ export default function Account() {
                   </div>
 
                   {/* Profile Photo */}
-                  <div className="flex items-center mb-8">
-                    <div className="relative">
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start mb-8 text-center sm:text-left">
+                    <div className="relative mb-4 sm:mb-0">
                       {userProfile?.photoURL ? (
                         <img
                           src={userProfile.photoURL}
                           alt="Profile"
-                          className="w-24 h-24 rounded-full object-cover"
+                          className="w-24 h-24 rounded-full object-cover ring-4 ring-primary-50"
                         />
                       ) : (
-                        <div className="w-24 h-24 rounded-full bg-indigo-100 flex items-center justify-center">
-                          <FiUser className="w-12 h-12 text-indigo-600" />
+                        <div className="w-24 h-24 rounded-full bg-primary-100 flex items-center justify-center ring-4 ring-primary-50">
+                          <FiUser className="w-12 h-12 text-primary-600" />
                         </div>
                       )}
                       <label
                         htmlFor="photo-upload"
-                        className="absolute bottom-0 right-0 bg-white rounded-full p-2 shadow-lg cursor-pointer hover:bg-gray-50 border border-gray-200"
+                        className="absolute bottom-0 right-0 bg-white rounded-full p-2 shadow-lg cursor-pointer hover:bg-gray-50 border border-gray-200 transition-transform active:scale-95"
                       >
                         {uploadingPhoto ? (
-                          <div className="animate-spin h-4 w-4 border-2 border-indigo-600 border-t-transparent rounded-full" />
+                          <div className="animate-spin h-4 w-4 border-2 border-primary-600 border-t-transparent rounded-full" />
                         ) : (
                           <FiCamera className="w-4 h-4 text-gray-600" />
                         )}
@@ -396,13 +396,13 @@ export default function Account() {
                         disabled={uploadingPhoto}
                       />
                     </div>
-                    <div className="ml-6">
-                      <h3 className="text-lg font-medium text-gray-900">
+                    <div className="sm:ml-6">
+                      <h3 className="text-xl font-bold text-gray-900">
                         {userProfile?.full_name || 'User'}
                       </h3>
-                      <p className="text-sm text-gray-600">{userProfile?.email}</p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Member since {new Date(userProfile?.created_at || '').toLocaleDateString()}
+                      <p className="text-sm font-medium text-gray-600">{userProfile?.email}</p>
+                      <p className="text-xs text-gray-400 mt-1 uppercase tracking-wider font-semibold">
+                        Member since {new Date(userProfile?.created_at || '').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                       </p>
                     </div>
                   </div>
@@ -418,7 +418,7 @@ export default function Account() {
                           type="text"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400 focus:border-transparent"
                         />
                       ) : (
                         <p className="text-gray-900">{userProfile?.full_name || 'Not set'}</p>
@@ -442,7 +442,7 @@ export default function Account() {
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="(555) 123-4567"
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400 focus:border-transparent"
                         />
                       ) : (
                         <p className="text-gray-900">{userProfile?.phone || 'Not set'}</p>
@@ -454,7 +454,7 @@ export default function Account() {
                         <button
                           onClick={handleUpdateProfile}
                           disabled={saving}
-                          className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                          className="flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
                         >
                           <FiSave className="mr-2" />
                           {saving ? 'Saving...' : 'Save Changes'}
@@ -490,7 +490,7 @@ export default function Account() {
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         required
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400 focus:border-transparent"
                       />
                     </div>
 
@@ -504,7 +504,7 @@ export default function Account() {
                         onChange={(e) => setNewPassword(e.target.value)}
                         required
                         minLength={6}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400 focus:border-transparent"
                       />
                     </div>
 
@@ -518,14 +518,14 @@ export default function Account() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
                         minLength={6}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400 focus:border-transparent"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={saving}
-                      className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                      className="flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
                     >
                       <FiLock className="mr-2" />
                       {saving ? 'Updating...' : 'Change Password'}
@@ -546,7 +546,7 @@ export default function Account() {
                           setShowAddressForm(true);
                           setEditingAddressIndex(null);
                         }}
-                        className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+                        className="flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
                       >
                         <FiPlus className="mr-2" />
                         Add Address
@@ -566,7 +566,7 @@ export default function Account() {
                             value={addressForm.fullName}
                             onChange={(e) => setAddressForm({ ...addressForm, fullName: e.target.value })}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400"
                           />
                         </div>
                         <div>
@@ -578,7 +578,7 @@ export default function Account() {
                             value={addressForm.phone}
                             onChange={(e) => setAddressForm({ ...addressForm, phone: e.target.value })}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400"
                           />
                         </div>
                       </div>
@@ -592,7 +592,7 @@ export default function Account() {
                           value={addressForm.addressLine1}
                           onChange={(e) => setAddressForm({ ...addressForm, addressLine1: e.target.value })}
                           required
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400"
                         />
                       </div>
 
@@ -604,11 +604,11 @@ export default function Account() {
                           type="text"
                           value={addressForm.addressLine2}
                           onChange={(e) => setAddressForm({ ...addressForm, addressLine2: e.target.value })}
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400"
                         />
                       </div>
 
-                      <div className="grid grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">
                             City *
@@ -618,7 +618,7 @@ export default function Account() {
                             value={addressForm.city}
                             onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400"
                           />
                         </div>
                         <div>
@@ -630,7 +630,7 @@ export default function Account() {
                             value={addressForm.state}
                             onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400"
                           />
                         </div>
                         <div>
@@ -642,7 +642,7 @@ export default function Account() {
                             value={addressForm.zipCode}
                             onChange={(e) => setAddressForm({ ...addressForm, zipCode: e.target.value })}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-400"
                           />
                         </div>
                       </div>
@@ -651,7 +651,7 @@ export default function Account() {
                         <button
                           type="submit"
                           disabled={saving}
-                          className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+                          className="flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
                         >
                           <FiSave className="mr-2" />
                           {saving ? 'Saving...' : 'Save Address'}
@@ -677,14 +677,17 @@ export default function Account() {
                       {userProfile.addresses.map((address, index) => (
                         <div
                           key={index}
-                          className="border border-gray-200 rounded-lg p-4 hover:border-indigo-300"
+                          className="group relative bg-white border border-gray-200 rounded-xl p-5 hover:border-primary-300 hover:shadow-md transition-all duration-300"
                         >
-                          <div className="flex justify-between items-start mb-2">
-                            <h3 className="font-medium text-gray-900">{address.fullName}</h3>
+                          <div className="flex justify-between items-start mb-3">
+                            <div>
+                              <h3 className="font-bold text-gray-900 group-hover:text-primary-700 transition-colors uppercase text-xs tracking-widest">{address.fullName}</h3>
+                              <p className="text-[10px] text-gray-400 font-medium">SHIPPING ADDRESS</p>
+                            </div>
                             <div className="flex space-x-2">
                               <button
                                 onClick={() => startEditAddress(index)}
-                                className="text-indigo-600 hover:text-indigo-700"
+                                className="text-primary-600 hover:text-primary-700"
                               >
                                 <FiEdit2 className="w-4 h-4" />
                               </button>
@@ -730,13 +733,17 @@ export default function Account() {
                         <Link
                           key={order.id}
                           to={`/order/${order.id}`}
-                          className="block border border-gray-200 rounded-lg p-4 hover:border-indigo-300 transition-colors"
+                          className="group block bg-white border border-gray-100 rounded-xl p-5 hover:border-primary-300 hover:shadow-soft transition-all duration-300 mb-4"
                         >
                           <div className="flex justify-between items-start mb-2">
                             <div>
-                              <p className="font-medium text-gray-900">Order #{order.id.slice(0, 8)}</p>
+                              <p className="font-medium text-gray-900">Order #{order.id?.slice(0, 8) || 'N/A'}</p>
                               <p className="text-sm text-gray-600">
-                                {new Date(order.createdAt).toLocaleDateString()}
+                                {order.created_at ? (
+                                  order.created_at.toDate 
+                                    ? new Date(order.created_at.toDate()).toLocaleDateString()
+                                    : new Date(order.created_at).toLocaleDateString()
+                                ) : 'N/A'}
                               </p>
                             </div>
                             <span
@@ -744,7 +751,7 @@ export default function Account() {
                                 order.status === 'delivered'
                                   ? 'bg-green-100 text-green-800'
                                   : order.status === 'shipped'
-                                  ? 'bg-blue-100 text-blue-800'
+                                  ? 'bg-primary-100 text-primary-600'
                                   : order.status === 'processing'
                                   ? 'bg-yellow-100 text-yellow-800'
                                   : 'bg-gray-100 text-gray-800'
@@ -755,17 +762,17 @@ export default function Account() {
                           </div>
                           <div className="flex justify-between items-center">
                             <p className="text-sm text-gray-600">
-                              {order.items.length} item{order.items.length !== 1 ? 's' : ''}
+                              {order.items?.length || 0} item{order.items?.length !== 1 ? 's' : ''}
                             </p>
-                            <p className="font-semibold text-gray-900">${order.total.toFixed(2)}</p>
+                            <p className="font-semibold text-gray-900">GH₵{(Number(order.total_amount) || 0).toFixed(2)}</p>
                           </div>
                         </Link>
                       ))}
                       <Link
                         to="/orders"
-                        className="block text-center py-3 text-indigo-600 hover:text-indigo-700 font-medium"
+                        className="block w-full text-center py-4 text-sm font-bold text-primary-700 bg-primary-50 rounded-xl hover:bg-primary-100 transition-all duration-300 border-2 border-dashed border-primary-200"
                       >
-                        View All Orders
+                        View All Order History
                       </Link>
                     </div>
                   ) : (
@@ -777,7 +784,7 @@ export default function Account() {
                       </p>
                       <Link
                         to="/shop"
-                        className="mt-4 inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+                        className="mt-4 inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
                       >
                         Start Shopping
                       </Link>

@@ -1,9 +1,10 @@
 // src/pages/Shop.jsx
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { collection, query, where, orderBy, getDocs } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import ProductCard from "../components/ProductCard";
+import type { Product } from "../types";
 import {
   FiFilter,
   FiSearch,
@@ -18,11 +19,12 @@ import {
 export default function Shop() {
   const [searchParams] = useSearchParams();
   const filter = searchParams.get("filter");
+  const categoryParam = searchParams.get("category");
 
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [categories, setCategories] = useState([]);
+  const [error, setError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [showFilters, setShowFilters] = useState(false);
@@ -63,7 +65,7 @@ export default function Shop() {
       const querySnapshot = await getDocs(q);
       const data = querySnapshot.docs.map((doc) => ({
         id: doc.id,
-        ...doc.data(),
+        ...(doc.data() as Omit<Product, 'id'>),
       }));
 
       if (!data || data.length === 0) {
@@ -84,9 +86,9 @@ export default function Shop() {
 
       const uniqueCategories = [
         ...new Set(data.map((p) => p.category).filter(Boolean)),
-      ];
+      ] as string[];
       setCategories(uniqueCategories);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching products:", error);
       setError(error.message || "Failed to load products");
     } finally {
@@ -97,6 +99,24 @@ export default function Shop() {
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  useEffect(() => {
+    if (categoryParam) {
+      setSelectedCategory(categoryParam);
+    }
+  }, [categoryParam]);
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const matchesCategory =
+        selectedCategory === "all" || 
+        product.category?.toLowerCase() === selectedCategory.toLowerCase();
+      const matchesSearch =
+        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.description?.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesCategory && matchesSearch;
+    });
+  }, [products, selectedCategory, searchTerm]);
 
   // Show error state
   if (error) {
@@ -114,7 +134,7 @@ export default function Shop() {
               setLoading(true);
               fetchProducts();
             }}
-            className="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 inline-flex items-center space-x-2"
+            className="bg-primary-600 text-white px-6 py-3 rounded-lg hover:bg-primary-700 inline-flex items-center space-x-2"
           >
             <FiRefreshCw className="h-5 w-5" />
             <span>Try Again</span>
@@ -128,10 +148,10 @@ export default function Shop() {
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-indigo-600 border-r-transparent"></div>
-          <p className="mt-4 text-gray-600">Loading amazing products...</p>
+        <div className="flex justify-center items-center py-20">
+          <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-primary-600 border-r-transparent"></div>
         </div>
+        <p className="mt-4 text-gray-600">Loading amazing products...</p>
       </div>
     );
   }
@@ -150,19 +170,10 @@ export default function Shop() {
   };
 
   const getPageIcon = () => {
-    if (filter === "new") return <FiClock className="text-indigo-600 mr-2" />;
+    if (filter === "new") return <FiClock className="text-primary-600 mr-2" />;
     if (filter === "sale") return <FiTag className="text-red-500 mr-2" />;
     return null;
   };
-
-  const filteredProducts = products.filter((product) => {
-    const matchesCategory =
-      selectedCategory === "all" || product.category === selectedCategory;
-    const matchesSearch =
-      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.description?.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -171,7 +182,7 @@ export default function Shop() {
         {filter && (
           <Link
             to="/shop"
-            className="inline-flex items-center text-sm text-gray-600 hover:text-indigo-600 mb-4 transition-colors"
+            className="inline-flex items-center text-sm text-gray-600 hover:text-primary-600 mb-4 transition-colors"
           >
             <FiArrowLeft className="mr-1" />
             Back to all products
@@ -199,7 +210,7 @@ export default function Shop() {
 
         <div className={`${showFilters ? "block" : "hidden"} md:block`}>
           <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
+            <div className="w-full md:w-4/5 relative">
               <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
@@ -213,7 +224,7 @@ export default function Shop() {
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="select-kit"
+              className="select-kit w-full md:w-1/5"
             >
               <option value="all">All Categories</option>
               {categories.map((cat) => (
@@ -230,10 +241,15 @@ export default function Shop() {
       {(filter || searchTerm || selectedCategory !== "all") && (
         <div className="mb-6 flex flex-wrap items-center gap-2">
           <span className="text-sm text-gray-500">Active filters:</span>
+          <div className="flex flex-wrap gap-2 mb-6">
+            <span className="inline-flex items-center space-x-1 bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-sm">
+              <span>{products.length} Products Found</span>
+            </span>
+          </div>
           {filter && (
-            <span className="inline-flex items-center space-x-1 bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-sm">
+            <span className="inline-flex items-center space-x-1 bg-primary-50 text-primary-700 px-3 py-1 rounded-full text-sm">
               {filter === "new" ? "New Arrivals" : "Sale"}
-              <Link to="/shop" className="ml-1 hover:text-indigo-900">
+              <Link to="/shop" className="ml-1 hover:text-primary-900">
                 <FiX className="h-3 w-3" />
               </Link>
             </span>
@@ -275,14 +291,14 @@ export default function Shop() {
               setSearchTerm("");
               setSelectedCategory("all");
             }}
-            className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition-colors"
+            className="bg-primary-600 text-white px-6 py-2 rounded-lg hover:bg-primary-700 transition-colors"
           >
             Clear all filters
           </button>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
             {filteredProducts.map((product) => (
               <div key={product.id} className="relative group">
                 {product.discount && (
@@ -290,13 +306,7 @@ export default function Shop() {
                     {product.discount}% OFF
                   </div>
                 )}
-                {filter !== "new" &&
-                  new Date(product.created_at) >
-                    new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) && (
-                    <div className="absolute top-2 left-2 bg-green-500 text-white text-xs font-bold px-2 py-1 rounded-full z-10 shadow-md">
-                      NEW
-                    </div>
-                  )}
+
                 <ProductCard product={product} />
               </div>
             ))}

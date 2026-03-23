@@ -44,26 +44,56 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
     async (productId: string) => {
       if (!user) return;
 
-      const result = await addToWishlistService(user.uid, productId);
-      if (result.success) {
-        await loadWishlist();
+      // Check if already in wishlist to avoid duplicates in optimistic state
+      if (wishlist.some(item => item.productId === productId)) return;
+
+      const tempId = `temp-${Date.now()}`;
+      const newItem: WishlistItem = {
+        id: tempId,
+        productId,
+        userId: user.uid,
+        addedAt: new Date().toISOString(),
+      };
+
+      // Optimistic add
+      setWishlist((prev) => [...prev, newItem]);
+
+      try {
+        const result = await addToWishlistService(user.uid, productId);
+        if (!result.success) {
+          // Rollback on failure
+          setWishlist((prev) => prev.filter((item) => item.id !== tempId));
+        } else {
+          // Sync with server to get real Firestore record
+          await loadWishlist();
+        }
+      } catch (error) {
+        setWishlist((prev) => prev.filter((item) => item.id !== tempId));
       }
     },
-    [user, loadWishlist],
+    [user, wishlist, loadWishlist],
   );
 
   const removeFromWishlist = useCallback(
     async (productId: string) => {
       if (!user) return;
 
-      const result = await removeFromWishlistService(user.uid, productId);
-      if (result.success) {
-        setWishlist((prev) =>
-          prev.filter((item) => item.productId !== productId),
-        );
+      const previousWishlist = [...wishlist];
+      
+      // Optimistic remove
+      setWishlist((prev) => prev.filter((item) => item.productId !== productId));
+
+      try {
+        const result = await removeFromWishlistService(user.uid, productId);
+        if (!result.success) {
+          // Rollback
+          setWishlist(previousWishlist);
+        }
+      } catch (error) {
+        setWishlist(previousWishlist);
       }
     },
-    [user],
+    [user, wishlist],
   );
 
   const isInWishlist = useCallback(
@@ -76,11 +106,18 @@ export function WishlistProvider({ children }: WishlistProviderProps) {
   const clearWishlist = useCallback(async () => {
     if (!user) return;
 
-    const result = await clearWishlistService(user.uid);
-    if (result.success) {
-      setWishlist([]);
+    const previousWishlist = [...wishlist];
+    setWishlist([]);
+
+    try {
+      const result = await clearWishlistService(user.uid);
+      if (!result.success) {
+        setWishlist(previousWishlist);
+      }
+    } catch (error) {
+      setWishlist(previousWishlist);
     }
-  }, [user]);
+  }, [user, wishlist]);
 
   const value = useMemo(
     () => ({

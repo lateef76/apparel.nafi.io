@@ -2,7 +2,7 @@
 import { FiMenu, FiUser } from "react-icons/fi";
 import { useAuth } from "../../hooks/useAuth";
 
-export default function AdminHeader({ toggleSidebar }) {
+export default function AdminHeader({ toggleSidebar }: { toggleSidebar: () => void }) {
   const { profile } = useAuth();
 
   return (
@@ -25,7 +25,7 @@ export default function AdminHeader({ toggleSidebar }) {
         <div className="flex items-center space-x-3">
           {/* User menu */}
           <button className="flex items-center space-x-2 p-2 rounded-lg hover:bg-neutral-100">
-            <div className="w-8 h-8 bg-linear-to-br from-primary-600 to-accent-600 rounded-full flex items-center justify-center">
+            <div className="w-8 h-8 bg-gradient-to-br from-primary-600 to-primary-900 rounded-full flex items-center justify-center">
               <FiUser className="h-4 w-4 text-white" />
             </div>
             <span className="hidden sm:block text-sm font-medium text-neutral-700">

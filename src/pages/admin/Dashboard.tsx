@@ -11,11 +11,10 @@ import {
   FiDollarSign,
   FiTrendingUp,
   FiClock,
-  FiCheckCircle,
   FiAlertCircle,
-  FiPlus,
   FiArrowUp,
   FiArrowDown,
+  FiX,
 } from "react-icons/fi";
 
 export default function AdminDashboard() {
@@ -27,20 +26,33 @@ export default function AdminDashboard() {
     pendingOrders: 0,
     lowStock: 0,
   });
-  const [recentOrders, setRecentOrders] = useState([]);
-  const [topProducts, setTopProducts] = useState([]);
-  const [outOfStock, setOutOfStock] = useState([]);
-  const [overstockItems, setOverstockItems] = useState([]);
-  const [newCustomers, setNewCustomers] = useState([]);
-  const [topCustomers, setTopCustomers] = useState([]);
+  const [recentOrders, setRecentOrders] = useState<any[]>([]);
+  const [topProducts, setTopProducts] = useState<any[]>([]);
+  const [newCustomers, setNewCustomers] = useState<any[]>([]);
   const [salesComparison, setSalesComparison] = useState({ thisMonth: 0, lastMonth: 0 });
-  const [monthlyRevenue, setMonthlyRevenue] = useState([]);
+  const [monthlyRevenue, setMonthlyRevenue] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showWelcome, setShowWelcome] = useState(() => {
+    return !sessionStorage.getItem("admin_welcome_dismissed");
+  });
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+
+    // Auto-dismiss welcome banner after 30 seconds
+    if (showWelcome) {
+      const timer = setTimeout(() => {
+        handleDismissWelcome();
+      }, 30000);
+      return () => clearTimeout(timer);
+    }
+  }, [showWelcome]);
+
+  const handleDismissWelcome = () => {
+    setShowWelcome(false);
+    sessionStorage.setItem("admin_welcome_dismissed", "true");
+  };
 
   async function fetchDashboardData() {
     try {
@@ -51,7 +63,7 @@ export default function AdminDashboard() {
       const productsSnapshot = await getDocs(collection(db, "products"));
       const allProducts = productsSnapshot.docs.map((doc) => ({
         id: doc.id,
-        ...doc.data(),
+        ...(doc.data() as any),
       }));
       const products = allProducts.length;
 
@@ -59,7 +71,7 @@ export default function AdminDashboard() {
       const usersSnapshot = await getDocs(collection(db, "users"));
       const allUsers = usersSnapshot.docs.map((doc) => ({
         id: doc.id,
-        ...doc.data(),
+        ...(doc.data() as any),
       }));
       const users = allUsers.length;
 
@@ -72,7 +84,7 @@ export default function AdminDashboard() {
       const ordersSnapshot = await getDocs(ordersQ);
       const orders = ordersSnapshot.docs.map((doc) => ({
         id: doc.id,
-        ...doc.data(),
+        ...(doc.data() as any),
       }));
 
       // Calculate order stats
@@ -86,17 +98,6 @@ export default function AdminDashboard() {
       const lowStockProducts = allProducts
         .filter((p) => p.stock && p.stock < 10 && p.stock > 0)
         .sort((a, b) => (a.stock || 0) - (b.stock || 0))
-        .slice(0, 5);
-
-      // Get out of stock items
-      const outOfStockItems = allProducts
-        .filter((p) => !p.stock || p.stock === 0)
-        .slice(0, 5);
-
-      // Get overstock items (stock > 50)
-      const overstocked = allProducts
-        .filter((p) => p.stock && p.stock > 50)
-        .sort((a, b) => (b.stock || 0) - (a.stock || 0))
         .slice(0, 5);
 
       // Format recent orders with customer names
@@ -121,7 +122,12 @@ export default function AdminDashboard() {
           customer: customer,
           amount: order.total_amount,
           status: order.status,
-          date: new Date(order.created_at).toLocaleDateString("en-US", {
+          date: (order.created_at?.toDate
+            ? new Date(order.created_at.toDate())
+            : order.created_at
+            ? new Date(order.created_at)
+            : new Date()
+          ).toLocaleDateString("en-US", {
             year: "numeric",
             month: "short",
             day: "numeric",
@@ -131,8 +137,8 @@ export default function AdminDashboard() {
 
       // Get top products by quantity sold
       const orderItemsSnapshot = await getDocs(collection(db, "order_items"));
-      const itemsByProduct = {};
-      const itemsByProductRevenue = {};
+      const itemsByProduct: Record<string, any> = {};
+      const itemsByProductRevenue: Record<string, any> = {};
       orderItemsSnapshot.docs.forEach((doc) => {
         const data = doc.data();
         if (data.product_name) {
@@ -206,35 +212,7 @@ export default function AdminDashboard() {
         })
         .slice(0, 5);
 
-      // Get top customers by lifetime value
-      const customerRevenue = {};
-      orders.forEach((order) => {
-        const userId = order.user_id;
-        if (userId) {
-          customerRevenue[userId] =
-            (customerRevenue[userId] || 0) + (order.total_amount || 0);
-        }
-      });
 
-      const topCustomersList = [];
-      for (const [userId, revenue] of Object.entries(customerRevenue)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)) {
-        try {
-          const userDoc = await getDoc(doc(db, "users", userId));
-          if (userDoc.exists()) {
-            const userData = userDoc.data();
-            topCustomersList.push({
-              id: userId,
-              name: userData.full_name || userData.email,
-              lifetime_value: revenue,
-              orders: orders.filter((o) => o.user_id === userId).length,
-            });
-          }
-        } catch (err) {
-          console.warn("Could not fetch customer:", err);
-        }
-      }
 
       setStats({
         products: products || 0,
@@ -247,52 +225,49 @@ export default function AdminDashboard() {
 
       setRecentOrders(formattedOrders);
       setTopProducts(topProductsList);
-      setOutOfStock(outOfStockItems);
-      setOverstockItems(overstocked);
       setNewCustomers(newCustomersList);
-      setTopCustomers(topCustomersList);
       setSalesComparison({
         thisMonth: thisMonthRevenue,
         lastMonth: lastMonthRevenue,
       });
       setMonthlyRevenue(monthlyData);
-    } catch (error) {
-      console.error("Error fetching dashboard data:", error);
-      setError(error.message || "Failed to load dashboard data");
+    } catch (err: any) {
+      console.error("Error fetching dashboard data:", err);
+      setError(err.message || "Failed to load dashboard data");
     } finally {
       setLoading(false);
     }
   }
 
-  const getStatusBadge = (status) => {
+  const getStatusBadge = (status: string) => {
     const statusClasses = {
       completed:
         "bg-green-100 text-green-700 px-2 py-1 rounded-full text-xs font-medium",
       processing:
-        "bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-xs font-medium",
+        "bg-primary-100 text-primary-700 px-2 py-1 rounded-full text-xs font-medium",
       pending:
         "bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full text-xs font-medium",
       shipped:
-        "bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs font-medium",
+        "bg-primary-100 text-primary-700 px-2 py-1 rounded-full text-xs font-medium",
       delivered:
         "bg-green-100 text-green-700 px-2 py-1 rounded-full text-xs font-medium",
       cancelled:
         "bg-red-100 text-red-700 px-2 py-1 rounded-full text-xs font-medium",
     };
     return (
-      statusClasses[status] ||
+      (statusClasses as any)[status] ||
       "bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-xs font-medium"
     );
   };
 
   const salesGrowth = ((salesComparison.thisMonth - salesComparison.lastMonth) / (salesComparison.lastMonth || 1)) * 100;
-  const maxRevenue = Math.max(...monthlyRevenue.map((m) => m.revenue), 1);
+  const maxRevenue = Math.max(...monthlyRevenue.map((m) => m.revenue), 10000);
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Loading dashboard...</p>
         </div>
       </div>
@@ -310,7 +285,7 @@ export default function AdminDashboard() {
           <p className="text-gray-500 text-sm mb-4">{error}</p>
           <button
             onClick={fetchDashboardData}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
+            className="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700"
           >
             Retry
           </button>
@@ -322,14 +297,22 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-4 md:space-y-6 p-3 md:p-6">
       {/* Welcome Section */}
-      <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-800 rounded-2xl p-3 sm:p-4 md:p-8 text-white shadow-lg">
-        <h1 className="text-xl sm:text-2xl md:text-4xl font-serif font-bold mb-2">
-          Dashboard
-        </h1>
-        <p className="text-xs sm:text-sm md:text-base text-indigo-100">
-          Welcome back! Here's what's happening with your store today.
-        </p>
-      </div>
+      {showWelcome && (
+        <div className="relative bg-gradient-to-r from-primary-800 via-primary-600 to-primary-900 rounded-2xl p-3 sm:p-4 md:p-8 text-white shadow-lg overflow-hidden group">
+          <button 
+            onClick={handleDismissWelcome}
+            className="absolute top-2 right-2 p-2 text-white/50 hover:text-white transition-colors"
+          >
+            <FiX className="h-5 w-5" />
+          </button>
+          <h1 className="text-xl sm:text-2xl md:text-4xl font-serif font-bold mb-2">
+            Dashboard
+          </h1>
+          <p className="text-xs sm:text-sm md:text-base text-primary-100">
+            Welcome back! Here's what's happening with your store today.
+          </p>
+        </div>
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6">
@@ -337,37 +320,43 @@ export default function AdminDashboard() {
           title="Total Products"
           value={stats.products}
           icon={FiPackage}
-          color="blue"
+          color="primary"
+          to="/admin/products"
         />
         <StatsCard
           title="Total Orders"
           value={stats.orders}
           icon={FiShoppingCart}
-          color="green"
+          color="primary"
+          to="/admin/orders"
         />
         <StatsCard
           title="Pending Orders"
           value={stats.pendingOrders}
           icon={FiClock}
-          color="yellow"
+          color="primary"
+          to="/admin/orders"
         />
         <StatsCard
           title="Total Users"
           value={stats.users}
           icon={FiUsers}
-          color="purple"
+          color="primary"
+          to="/admin/users"
         />
         <StatsCard
           title="Total Revenue"
           value={`GH₵ ${stats.revenue.toLocaleString()}`}
           icon={FiDollarSign}
-          color="blue"
+          color="primary"
+          to="/admin/orders"
         />
         <StatsCard
           title="Low Stock Items"
           value={stats.lowStock}
           icon={FiAlertCircle}
-          color="red"
+          color="primary"
+          to="/admin/products?filter=low-stock"
         />
       </div>
 
@@ -393,67 +382,19 @@ export default function AdminDashboard() {
                 <span className="w-12 text-sm font-medium text-gray-600">{data.month}</span>
                 <div className="flex-1 h-8 bg-gray-100 rounded-lg overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600 transition-all"
+                    className="h-full bg-gradient-to-r from-primary-500 to-primary-600 transition-all"
                     style={{ width: `${(data.revenue / maxRevenue) * 100}%` }}
                   ></div>
                 </div>
-                <span className="w-20 text-sm font-semibold text-gray-900 text-right">
-                  GH₵ {(data.revenue / 1000).toFixed(0)}k
+                <span className="w-24 text-sm font-semibold text-gray-900 text-right shrink-0">
+                  {data.revenue >= 1000 
+                    ? `GH₵ ${(data.revenue / 1000).toFixed(1)}k` 
+                    : `GH₵ ${data.revenue.toFixed(0)}`}
                 </span>
               </div>
             ))}
           </div>
         </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Link
-          to="/admin/products/create"
-          className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-all group"
-        >
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-blue-100 rounded-lg group-hover:bg-indigo-600 transition-colors">
-              <FiPackage className="h-6 w-6 text-blue-600 group-hover:text-white transition-colors" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-800">Add Product</h3>
-              <p className="text-sm text-gray-500">Create a new product</p>
-            </div>
-          </div>
-        </Link>
-
-        <Link
-          to="/admin/orders"
-          className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-all group"
-        >
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-green-100 rounded-lg group-hover:bg-indigo-600 transition-colors">
-              <FiShoppingCart className="h-6 w-6 text-green-600 group-hover:text-white transition-colors" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-800">View Orders</h3>
-              <p className="text-sm text-gray-500">Manage customer orders</p>
-            </div>
-          </div>
-        </Link>
-
-        <Link
-          to="/admin/products?filter=low-stock"
-          className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-all group"
-        >
-          <div className="flex items-center space-x-4">
-            <div className="p-3 bg-red-100 rounded-lg group-hover:bg-indigo-600 transition-colors">
-              <FiAlertCircle className="h-6 w-6 text-red-600 group-hover:text-white transition-colors" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-800">Low Stock</h3>
-              <p className="text-sm text-gray-500">
-                {stats.lowStock} items need attention
-              </p>
-            </div>
-          </div>
-        </Link>
       </div>
 
       {/* Two Column Layout */}
@@ -462,14 +403,14 @@ export default function AdminDashboard() {
         <div className="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-gray-200">
           <h2 className="text-lg md:text-xl font-serif font-bold mb-4 flex items-center justify-between gap-2">
             <span className="flex items-center space-x-2 min-w-0">
-              <FiClock className="h-4 w-4 md:h-5 md:w-5 text-indigo-600 flex-shrink-0" />
+              <FiClock className="h-4 w-4 md:h-5 md:w-5 text-primary-600 flex-shrink-0" />
               <span className="text-gray-800 text-sm md:text-base truncate">
                 Recent Orders
               </span>
             </span>
             <Link
               to="/admin/orders"
-              className="text-xs md:text-sm text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
+              className="text-xs md:text-sm text-primary-600 hover:text-primary-700 whitespace-nowrap"
             >
               View All →
             </Link>
@@ -499,7 +440,7 @@ export default function AdminDashboard() {
                     <p className="text-xs text-gray-400">{order.date}</p>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="font-medium text-xs md:text-sm text-indigo-600">
+                    <p className="font-medium text-xs md:text-sm text-primary-600">
                       GH₵ {order.amount?.toFixed(2)}
                     </p>
                     <span
@@ -525,7 +466,7 @@ export default function AdminDashboard() {
             </span>
             <Link
               to="/admin/products"
-              className="text-xs md:text-sm text-indigo-600 hover:text-indigo-700 whitespace-nowrap"
+              className="text-xs md:text-sm text-primary-600 hover:text-primary-700 whitespace-nowrap"
             >
               View All →
             </Link>
@@ -563,84 +504,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Customer Insights - Top Customers */}
-      <div className="bg-white rounded-xl p-6 shadow-md border border-gray-100">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Top Customers (Lifetime Value)</h3>
-        <div className="space-y-3">
-          {topCustomers.length > 0 ? topCustomers.map((customer, idx) => (
-            <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
-              <div className="flex-1">
-                <p className="font-medium text-gray-900">{customer.name}</p>
-                <p className="text-xs text-gray-500">{customer.orders} orders</p>
-              </div>
-              <div className="text-right">
-                <p className="font-semibold text-green-600">GH₵ {customer.lifetime_value.toLocaleString()}</p>
-              </div>
-            </div>
-          )) : (
-            <p className="text-center text-gray-500 py-4">No customer data available</p>
-          )}
-        </div>
-      </div>
 
-      {/* Inventory Alerts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Out of Stock */}
-        <div className="bg-white rounded-xl p-6 shadow-md border border-red-200 bg-red-50">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <FiAlertCircle className="text-red-600" size={20} />
-            Out of Stock ({outOfStock.length})
-          </h3>
-          <div className="space-y-2">
-            {outOfStock.length > 0 ? outOfStock.map((product, idx) => (
-              <p key={idx} className="text-sm text-gray-700">
-                • {product.name}
-              </p>
-            )) : (
-              <p className="text-sm text-gray-500">No out of stock items</p>
-            )}
-          </div>
-        </div>
-
-        {/* Low Stock */}
-        <div className="bg-white rounded-xl p-6 shadow-md border border-yellow-200 bg-yellow-50">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <FiClock className="text-yellow-600" size={20} />
-            Low Stock ({stats.lowStock})
-          </h3>
-          <div className="space-y-2">
-            {stats.lowStock > 0 ? (
-              <p className="text-sm text-gray-700">{stats.lowStock} items need restocking soon</p>
-            ) : (
-              <p className="text-sm text-gray-500">All products well-stocked</p>
-            )}
-            <Link 
-              to="/admin/products?filter=low-stock"
-              className="text-sm text-yellow-700 hover:text-yellow-800 font-medium inline-block mt-2"
-            >
-              View Details →
-            </Link>
-          </div>
-        </div>
-
-        {/* Overstock */}
-        <div className="bg-white rounded-xl p-6 shadow-md border border-blue-200 bg-blue-50">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-            <FiPackage className="text-blue-600" size={20} />
-            Overstock Items ({overstockItems.length})
-          </h3>
-          <div className="space-y-2">
-            {overstockItems.length > 0 ? overstockItems.map((product, idx) => (
-              <div key={idx} className="text-sm">
-                <p className="font-medium text-gray-900">{product.name}</p>
-                <p className="text-gray-600">Stock: {product.stock}</p>
-              </div>
-            )) : (
-              <p className="text-sm text-gray-500">No overstock items</p>
-            )}
-          </div>
-        </div>
-      </div>
 
       {/* New Customers */}
       <div className="bg-white rounded-xl p-6 shadow-md border border-gray-100">

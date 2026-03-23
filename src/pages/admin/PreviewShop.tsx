@@ -1,31 +1,25 @@
-// src/pages/admin/PreviewShop.jsx
+// src/pages/admin/PreviewShop.tsx
 import { useState, useEffect } from "react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../../lib/firebase";
 import {
-  FiShoppingCart,
-  FiSearch,
   FiAlertCircle,
   FiFilter,
   FiTag,
+  FiShoppingCart,
 } from "react-icons/fi";
 
 export default function PreviewShop() {
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
   const categories = [
-    "electronics",
-    "clothing",
-    "books",
-    "home",
-    "sports",
-    "beauty",
-    "toys",
-    "food",
+    "shoes",
+    "bags",
+    "shirt",
     "other",
   ];
 
@@ -38,12 +32,12 @@ export default function PreviewShop() {
       setLoading(true);
       setError("");
       const querySnapshot = await getDocs(collection(db, "products"));
-      const productsList = querySnapshot.docs.map((doc) => ({
+      const productsList = querySnapshot.docs.map((doc: any) => ({
         id: doc.id,
         ...doc.data(),
       }));
       setProducts(productsList);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error fetching products:", err);
       setError("Failed to load products. Please try again.");
     } finally {
@@ -51,7 +45,7 @@ export default function PreviewShop() {
     }
   }
 
-  const filteredProducts = products.filter((product) => {
+  const filteredProducts = products.filter((product: any) => {
     const matchesSearch =
       product.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       product.description?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -64,7 +58,7 @@ export default function PreviewShop() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-600">Loading shop preview...</p>
         </div>
       </div>
@@ -80,7 +74,7 @@ export default function PreviewShop() {
           <p className="text-gray-500 text-sm mb-4">{error}</p>
           <button
             onClick={fetchProducts}
-            className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
+            className="bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700"
           >
             Retry
           </button>
@@ -92,13 +86,16 @@ export default function PreviewShop() {
   return (
     <div className="space-y-4 md:space-y-6 p-3 sm:p-4 md:p-8">
       {/* Header */}
-      <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-800 rounded-2xl p-4 sm:p-6 md:p-8 text-white shadow-lg">
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif font-bold mb-2">
-          Shop Preview
-        </h1>
-        <p className="text-indigo-100 text-sm sm:text-base">
-          See how your products appear to customers. This is a live preview.
-        </p>
+      <div className="bg-gradient-to-br from-primary-500 to-primary-900 rounded-2xl p-4 sm:p-6 md:p-8 text-white shadow-xl relative overflow-hidden border border-primary-400/20">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-20 -mt-20 blur-3xl pointer-events-none" />
+        <div className="relative z-10">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif font-bold mb-2">
+            Shop Preview
+          </h1>
+          <p className="text-primary-50 font-medium opacity-90 text-sm sm:text-base">
+            See how your products appear to customers. This is a live preview.
+          </p>
+        </div>
       </div>
 
       {/* Filters */}
@@ -109,14 +106,13 @@ export default function PreviewShop() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Search Products
             </label>
-            <div className="relative">
-              <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
+            <div className="relative flex-1">
               <input
                 type="text"
-                placeholder="    Search by name or description..."
+                placeholder="Search products..."
+                className="w-full px-4 py-2 sm:py-3 border-2 border-primary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-600 transition-all text-sm sm:text-base outline-none"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-[3.75rem] pr-4 py-3 border-2 border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 bg-white hover:border-indigo-300 transition-all duration-200"
               />
             </div>
           </div>
@@ -129,7 +125,7 @@ export default function PreviewShop() {
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="select-kit"
+              className="w-full px-4 py-2 sm:py-3 border-2 border-primary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-600 transition-all text-sm sm:text-base outline-none appearance-none bg-white"
             >
               <option value="all">All Categories</option>
               {categories.map((cat) => (
@@ -171,7 +167,7 @@ export default function PreviewShop() {
           {filteredProducts.map((product) => (
             <div
               key={product.id}
-              className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg hover:border-indigo-200 transition-all duration-300 group"
+              className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg hover:border-primary-200 transition-all duration-300 group"
             >
               {/* Image */}
               <div className="relative h-40 sm:h-48 md:h-56 bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
@@ -209,15 +205,15 @@ export default function PreviewShop() {
                 {/* Category */}
                 {product.category && (
                   <div className="flex items-center space-x-1 mb-2">
-                    <FiTag className="h-3 w-3 text-indigo-600" />
-                    <span className="text-xs font-medium text-indigo-600 uppercase tracking-wide">
+                    <FiTag className="h-3 w-3 text-primary-600" />
+                    <span className="text-xs font-medium text-primary-600 uppercase tracking-wide">
                       {product.category}
                     </span>
                   </div>
                 )}
 
                 {/* Name */}
-                <h3 className="font-semibold text-gray-800 text-sm sm:text-base mb-2 line-clamp-2 group-hover:text-indigo-600 transition-colors">
+                <h3 className="font-semibold text-gray-800 text-sm sm:text-base mb-2 line-clamp-2 group-hover:text-primary-600 transition-colors">
                   {product.name}
                 </h3>
 
@@ -241,7 +237,7 @@ export default function PreviewShop() {
                     </div>
                   )}
                   <div className="flex items-baseline space-x-2">
-                    <span className="text-base sm:text-lg md:text-xl font-bold text-indigo-600">
+                    <span className="text-base sm:text-lg md:text-xl font-bold text-primary-600">
                       GH₵ {(product.new_price || product.price || 0).toFixed(2)}
                     </span>
                   </div>
@@ -262,7 +258,7 @@ export default function PreviewShop() {
                   className={`w-full py-2 px-4 rounded-lg font-semibold transition-all duration-200 text-sm ${
                     product.stock === 0
                       ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                      : "bg-gradient-to-r from-indigo-600 to-indigo-700 text-white hover:shadow-lg hover:from-indigo-700 hover:to-indigo-800"
+                      : "bg-gradient-to-r from-primary-600 to-primary-700 text-white hover:shadow-lg hover:from-primary-700 hover:to-primary-800"
                   }`}
                 >
                   {product.stock === 0 ? "Out of Stock" : "Add to Cart"}

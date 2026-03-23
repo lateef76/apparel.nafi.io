@@ -1,25 +1,38 @@
 // src/components/admin/StatsCard.jsx
+import { Link } from "react-router-dom";
+
+interface StatsCardProps {
+  title: string;
+  value: string | number;
+  icon?: React.ElementType;
+  trend?: number;
+  color?: string;
+  to?: string;
+}
+
 export default function StatsCard({
   title,
   value,
   icon: Icon,
   trend,
   color = "blue",
-}) {
-  const colorClasses = {
-    blue: "from-blue-600 to-blue-500",
+  to,
+}: StatsCardProps) {
+  const colorClasses: Record<string, string> = {
+    primary: "from-primary-600 to-primary-500",
+    blue: "from-primary-600 to-primary-500",
     green: "from-green-600 to-green-500",
-    purple: "from-purple-600 to-purple-500",
-    yellow: "from-yellow-500 to-yellow-400",
+    purple: "from-primary-700 to-primary-800",
+    yellow: "from-primary-500 to-primary-400",
     red: "from-red-500 to-red-400",
   };
 
-  return (
-    <div className="bg-white p-3 md:p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300">
+  const CardContent = (
+    <div className={`bg-white p-3 md:p-6 rounded-xl shadow-sm border border-gray-200 transition-all duration-300 ${to ? 'hover:shadow-md hover:border-primary-200 cursor-pointer hover:-translate-y-1' : 'hover:shadow-md'}`}>
       <div className="flex items-center gap-3 md:justify-between">
         <div className="flex items-center gap-3">
           <div
-            className={`p-2 md:p-3 rounded-lg bg-linear-to-br ${colorClasses[color]} text-white`}
+            className={`p-2 md:p-3 rounded-lg bg-gradient-to-br ${colorClasses[color]} text-white`}
           >
             {Icon && <Icon className="h-4 w-4 md:h-6 md:w-6" />}
           </div>
@@ -30,7 +43,7 @@ export default function StatsCard({
             <p className="text-xs md:text-sm text-gray-500">{title}</p>
           </div>
         </div>
-        {trend !== undefined && (
+        {trend !== undefined && trend !== 0 && (
           <span
             className={`ml-auto md:ml-0 text-xs md:text-sm font-medium ${trend > 0 ? "text-green-600" : "text-red-600"}`}
           >
@@ -41,4 +54,10 @@ export default function StatsCard({
       </div>
     </div>
   );
+
+  if (to) {
+    return <Link to={to} className="block">{CardContent}</Link>;
+  }
+
+  return CardContent;
 }

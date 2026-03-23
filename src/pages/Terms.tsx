@@ -17,14 +17,14 @@ export default function Terms() {
       <div className="mb-8">
         <Link
           to="/shop"
-          className="inline-flex items-center text-sm text-gray-600 hover:text-indigo-600 mb-4 transition-colors"
+          className="inline-flex items-center text-sm text-gray-600 hover:text-primary-600 mb-4 transition-colors"
         >
           <FiArrowLeft className="mr-1" />
           Back to Shop
         </Link>
         <div className="flex items-center space-x-3 mb-3">
-          <div className="bg-indigo-100 rounded-full p-3">
-            <FiFileText className="h-7 w-7 text-indigo-600" />
+          <div className="bg-primary-100 rounded-full p-3">
+            <FiFileText className="h-7 w-7 text-primary-600" />
           </div>
           <h1 className="text-3xl md:text-4xl font-serif font-bold text-gray-800">
             Terms & Conditions
@@ -38,7 +38,7 @@ export default function Terms() {
       <div className="bg-white rounded-xl shadow-sm border p-6 space-y-8">
         <section>
           <h2 className="text-2xl font-semibold mb-3 flex items-center gap-2">
-            <FiCheckCircle className="text-indigo-600" />
+            <FiCheckCircle className="600" />
             Acceptance of Terms
           </h2>
           <p className="text-gray-700">
@@ -49,7 +49,7 @@ export default function Terms() {
 
         <section>
           <h2 className="text-2xl font-semibold mb-3 flex items-center gap-2">
-            <FiCreditCard className="text-indigo-600" />
+            <FiCreditCard className="600" />
             Orders & Payments
           </h2>
           <p className="text-gray-700">
@@ -61,7 +61,7 @@ export default function Terms() {
 
         <section>
           <h2 className="text-2xl font-semibold mb-3 flex items-center gap-2">
-            <FiPackage className="text-indigo-600" />
+            <FiPackage className="600" />
             Shipping & Returns
           </h2>
           <p className="text-gray-700">
@@ -72,7 +72,7 @@ export default function Terms() {
 
         <section>
           <h2 className="text-2xl font-semibold mb-3 flex items-center gap-2">
-            <FiAlertTriangle className="text-indigo-600" />
+            <FiAlertTriangle className="600" />
             Prohibited Use
           </h2>
           <p className="text-gray-700">
@@ -82,20 +82,20 @@ export default function Terms() {
         </section>
       </div>
 
-      <div className="mt-8 bg-linear-to-r from-indigo-50 to-amber-50 border border-indigo-100 rounded-xl p-6 flex items-start gap-3">
-        <FiMail className="h-6 w-6 text-indigo-600 shrink-0 mt-1" />
+      <div className="mt-8 bg-gradient-to-r from-primary-50 to-primary-50 border border-primary-100 rounded-xl p-6 flex items-start gap-3">
+        <FiMail className="h-6 w-6 text-primary-600 shrink-0 mt-1" />
         <div>
           <h3 className="text-lg font-semibold text-gray-800 mb-1">
-            Questions about these terms?
+            Legal questions?
           </h3>
           <p className="text-sm text-gray-700">
-            Email us at legal@nafisapparel.me for clarification.
+            Contact our legal team at legal@nafisapparel.me
           </p>
           <Link
             to="/contact"
-            className="inline-flex mt-3 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+            className="inline-flex mt-3 text-sm font-semibold text-primary-700 hover:text-primary-900"
           >
-            Contact support
+            Contact us
           </Link>
         </div>
       </div>

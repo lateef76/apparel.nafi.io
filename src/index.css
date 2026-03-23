@@ -3,12 +3,11 @@
 
 /* Color Scheme Variables - Dynamic Theme Support */
 :root {
-  /* Default Indigo Color Scheme */
-  --primary-color: #4f46e5;
-  --primary-light: #6366f1;
-  --primary-dark: #4338ca;
+  /* Vibrant Gold/Yellow Primary Color Scheme - Matching User Image */
+  --primary-color: #f2c811;
+  --primary-light: #fbdd4b;
+  --primary-dark: #dca306;
   --accent-color: #f59e0b;
-
   /* Dropdown chevrons */
   --dropdown-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%236b7280' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --dropdown-chevron-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%23cbd5e1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -48,17 +47,17 @@
 
 /* Custom theme variables */
 @theme {
-  /* Primary Colors - Deep Navy & Gold (Classic) */
-  --color-primary-50: #f0f5ff;
-  --color-primary-100: #e0eaff;
-  --color-primary-200: #c7d9fe;
-  --color-primary-300: #a4befd;
-  --color-primary-400: #8098fb;
-  --color-primary-500: #3b6bf0;
-  --color-primary-600: #2b4fcf;
-  --color-primary-700: #1f3ba3;
-  --color-primary-800: #172b78;
-  --color-primary-900: #121e54;
+  /* Primary Colors - Vibrant Yellow/Gold (Image Match) */
+  --color-primary-50: #fefce8;
+  --color-primary-100: #fef9c3;
+  --color-primary-200: #fef08a;
+  --color-primary-300: #fde047;
+  --color-primary-400: #facc15;
+  --color-primary-500: #f2c811; /* Core Color */
+  --color-primary-600: #ca8a04;
+  --color-primary-700: #a16207;
+  --color-primary-800: #854d0e;
+  --color-primary-900: #713f12;
 
   /* Accent Colors - Warm Gold/Bronze */
   --color-accent-50: #fffbeb;
@@ -73,7 +72,7 @@
   --color-accent-900: #451a03;
 
   /* Neutral Colors - Light Mode */
-  --color-neutral-50: #fafaf9;
+  --color-neutral-50: #fef6e0;
   --color-neutral-100: #f5f5f4;
   --color-neutral-200: #e7e5e4;
   --color-neutral-300: #d6d3d1;
@@ -113,6 +112,7 @@
   /* Typography */
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-mono: "JetBrains Mono", monospace;
 
   /* Border Radius */
   --radius-card: 1rem;
@@ -123,7 +123,7 @@
   --shadow-soft:
     0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
   --shadow-elegant: 0 10px 40px -15px rgba(0, 0, 0, 0.2);
-  --shadow-hover: 0 20px 40px -15px rgba(59, 107, 240, 0.3);
+  --shadow-hover: 0 20px 40px -15px rgba(180, 130, 0, 0.35);
 
   /* Shadows - Dark Mode */
   --shadow-dark-soft:
@@ -273,22 +273,18 @@
 
 /* Buttons */
 .btn-primary {
-  background-image: linear-gradient(
-    to right,
-    var(--color-primary-600),
-    var(--color-primary-500)
-  );
-  color: white;
+  background-color: var(--color-primary-500);
+  color: var(--color-neutral-900);
   padding-left: 1.5rem;
   padding-right: 1.5rem;
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
   border-radius: var(--radius-button);
-  font-weight: 500;
+  font-weight: 600;
   transition-property: all;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 300ms;
-  box-shadow: var(--shadow-soft);
+  box-shadow: 0 4px 14px 0 rgba(242, 200, 17, 0.39);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -296,12 +292,8 @@
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-image: linear-gradient(
-    to right,
-    var(--color-primary-700),
-    var(--color-primary-600)
-  );
-  box-shadow: var(--shadow-elegant);
+  background-color: var(--color-primary-400);
+  box-shadow: 0 6px 20px rgba(242, 200, 17, 0.5);
   transform: translateY(-2px);
 }
 
@@ -311,11 +303,8 @@
 }
 
 .dark .btn-primary {
-  background-image: linear-gradient(
-    to right,
-    var(--color-primary-700),
-    var(--color-primary-600)
-  );
+  background-color: var(--color-primary-500);
+  color: var(--color-neutral-900);
 }
 
 .btn-secondary {
@@ -428,7 +417,7 @@
 .input-classic:focus {
   outline: none;
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px rgb(59 107 240 / 0.2);
+  box-shadow: 0 0 0 3px rgb(180 140 0 / 0.2);
 }
 
 .dark .input-classic {
@@ -439,7 +428,7 @@
 
 .dark .input-classic:focus {
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px rgb(89 107 240 / 0.3);
+  box-shadow: 0 0 0 3px rgb(180 140 0 / 0.25);
 }
 
 /* Dropdown kit */
@@ -471,7 +460,7 @@
 .select-kit:focus {
   outline: none;
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px rgb(59 107 240 / 0.2);
+  box-shadow: 0 0 0 3px rgb(180 140 0 / 0.2);
 }
 
 .select-kit:disabled {
@@ -511,7 +500,7 @@
 .dropdown-kit-button:focus {
   outline: none;
   border-color: var(--color-primary-500);
-  box-shadow: 0 0 0 3px rgb(59 107 240 / 0.2);
+  box-shadow: 0 0 0 3px rgb(180 140 0 / 0.2);
 }
 
 .dropdown-kit-chevron {
@@ -550,12 +539,12 @@
 }
 
 .dropdown-kit-item:hover {
-  background: rgba(59, 107, 240, 0.08);
+  background: rgba(180, 140, 0, 0.08);
   color: var(--color-primary-700);
 }
 
 .dropdown-kit-item[aria-selected="true"] {
-  background: rgba(59, 107, 240, 0.16);
+  background: rgba(180, 140, 0, 0.16);
   color: var(--color-primary-700);
   font-weight: 600;
 }
@@ -572,7 +561,7 @@
 }
 
 .dark .dropdown-kit-item:hover {
-  background: rgba(59, 107, 240, 0.2);
+  background: rgba(180, 140, 0, 0.2);
 }
 
 /* Navigation */
@@ -728,7 +717,7 @@
   line-height: 2rem;
   font-family: var(--font-serif);
   font-weight: 700;
-  color: var(--color-primary-700);
+  color: var(--color-primary-600);
 }
 
 .dark .price-classic {
@@ -986,37 +975,35 @@
 }
 
 /* Mobile-friendly inputs */
-@media (max-width: 640px) {
-  input,
-  textarea,
-  select {
-    font-size: 16px;
-    padding: 0.75rem;
-  }
-
-  button {
-    min-height: 44px;
-    min-width: 44px;
+@layer base {
+  @media (max-width: 640px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 }
 
 /* Improved mobile spacing */
-@media (max-width: 768px) {
-  body {
-    font-size: 14px;
-  }
+@layer base {
+  @media (max-width: 768px) {
+    body {
+      font-size: 14px;
+    }
 
-  h1 {
-    font-size: 24px;
-  }
-  h2 {
-    font-size: 20px;
-  }
-  h3 {
-    font-size: 18px;
-  }
-  h4 {
-    font-size: 16px;
+    h1 {
+      font-size: 24px;
+    }
+    h2 {
+      font-size: 20px;
+    }
+    h3 {
+      font-size: 18px;
+    }
+    h4 {
+      font-size: 16px;
+    }
   }
 }
 

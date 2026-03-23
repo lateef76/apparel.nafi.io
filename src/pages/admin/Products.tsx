@@ -8,22 +8,36 @@ import {
   getDocs,
   deleteDoc,
   doc,
+  updateDoc,
 } from "firebase/firestore";
 import { db } from "../../lib/firebase";
 import {
   FiEdit2,
   FiTrash2,
   FiPlus,
-  FiSearch,
   FiPackage,
-  FiAlertCircle,
+  FiStar,
 } from "react-icons/fi";
+import Modal from "../../components/common/Modal";
 
 export default function AdminProducts() {
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [deleteLoading, setDeleteLoading] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
+  const [modalConfig, setModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    type: "info" | "danger" | "success" | "warning";
+    onConfirm?: () => void;
+    showCancel?: boolean;
+  }>({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "info",
+  });
 
   useEffect(() => {
     fetchProducts();
@@ -43,33 +57,50 @@ export default function AdminProducts() {
       }));
 
       setProducts(data || []);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching products:", error);
     } finally {
       setLoading(false);
     }
   }
 
-  async function deleteProduct(id) {
-    if (
-      !confirm(
-        "Are you sure you want to delete this product? This action cannot be undone.",
-      )
-    )
-      return;
-
-    setDeleteLoading(id);
+  async function toggleFeatured(id: string, currentStatus: boolean) {
     try {
-      await deleteDoc(doc(db, "products", id));
-
-      // Refresh the list
+      await updateDoc(doc(db, "products", id), {
+        isFeatured: !currentStatus
+      });
       fetchProducts();
     } catch (error) {
-      console.error("Error deleting product:", error);
-      alert("Failed to delete product");
-    } finally {
-      setDeleteLoading(null);
+      console.error("Error toggling featured status:", error);
     }
+  }
+
+  async function deleteProduct(id: string) {
+    setModalConfig({
+      isOpen: true,
+      title: "Delete Product",
+      message: "Are you sure you want to delete this product? This action cannot be undone.",
+      type: "danger",
+      showCancel: true,
+      onConfirm: async () => {
+        setDeleteLoading(id);
+        try {
+          await deleteDoc(doc(db, "products", id));
+          fetchProducts();
+        } catch (error: any) {
+          console.error("Error deleting product:", error);
+          setModalConfig({
+            isOpen: true,
+            title: "Error",
+            message: "Failed to delete product. Please try again.",
+            type: "danger",
+            showCancel: false,
+          });
+        } finally {
+          setDeleteLoading(null);
+        }
+      },
+    });
   }
 
   // Filter products based on search
@@ -101,22 +132,24 @@ export default function AdminProducts() {
           <p className="text-neutral-500 mt-1">Manage your product inventory</p>
         </div>
 
-        <Link to="/admin/products/create" className="btn-primary">
-          <FiPlus className="h-5 w-5" />
-          <span>Add New Product</span>
+        <Link
+          to="/admin/products/create"
+          className="w-12 h-12 flex items-center justify-center bg-primary-500 text-primary-900 rounded-xl hover:bg-primary-600 transition-all shadow-md active:scale-95 group"
+          title="Add New Product"
+        >
+          <FiPlus className="h-6 w-6 group-hover:scale-110 transition-transform" />
         </Link>
       </div>
 
       {/* Search */}
       <div className="card-classic p-4">
         <div className="relative">
-          <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
           <input
             type="text"
-            placeholder="   Search products by name or category..."
+            placeholder="Search by product name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-classic pl-[3.5rem]"
+            className="input-classic px-4"
           />
         </div>
       </div>
@@ -156,9 +189,9 @@ export default function AdminProducts() {
               >
                 <div className="flex items-start gap-3">
                   <div className="w-12 h-12 bg-neutral-100 rounded-lg overflow-hidden shrink-0">
-                    {product.image_url ? (
+                    {product.image_urls?.[0] || product.image_url ? (
                       <img
-                        src={product.image_url}
+                        src={product.image_urls?.[0] || product.image_url}
                         alt={product.name}
                         className="w-full h-full object-cover"
                       />
@@ -169,8 +202,11 @@ export default function AdminProducts() {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="font-medium text-neutral-800 truncate">
+                    <p className="font-medium text-neutral-800 truncate flex items-center gap-2">
                       {product.name}
+                      {product.isFeatured && (
+                        <FiStar className="h-3 w-3 text-yellow-500 fill-current" title="Featured on Homepage" />
+                      )}
                     </p>
                     <p className="text-xs text-neutral-500 line-clamp-2">
                       {product.description}
@@ -181,10 +217,10 @@ export default function AdminProducts() {
                           {product.category}
                         </span>
                       ) : (
-                        <span className="text-neutral-400 text-xs">—</span>
+                        <span className="text-neutral-400 text-xs text-center">N/A</span>
                       )}
                       <span className="text-xs font-medium text-primary-700">
-                        ${product.price?.toFixed(2)}
+                        GH₵{typeof product.price === 'number' ? product.price.toFixed(2) : Number(product.price || 0).toFixed(2)}
                       </span>
                       <span
                         className={
@@ -199,30 +235,32 @@ export default function AdminProducts() {
                   </div>
                 </div>
                 <div className="mt-3 flex items-center gap-2">
+                  <button
+                    onClick={() => toggleFeatured(product.id, product.isFeatured || false)}
+                    className={`w-10 h-10 flex items-center justify-center rounded-lg transition-all shadow-md active:scale-95 ${
+                      product.isFeatured ? "bg-yellow-100 text-yellow-600 hover:bg-yellow-200" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                    }`}
+                    title={product.isFeatured ? "Unfeature Product" : "Feature Product"}
+                  >
+                    <FiStar className={`h-5 w-5 ${product.isFeatured ? "fill-current" : ""}`} />
+                  </button>
                   <Link
                     to={`/admin/products/edit/${product.id}`}
-                    className="inline-flex items-center gap-1 px-3 py-2 text-xs bg-info-light text-info rounded-lg hover:bg-info hover:text-white transition-colors"
-                    style={{ minHeight: 44 }}
+                    className="w-10 h-10 flex items-center justify-center bg-primary-500 text-primary-900 rounded-lg hover:bg-primary-600 transition-all shadow-md active:scale-95"
+                    title="Edit Product"
                   >
-                    <FiEdit2 className="h-4 w-4" />
-                    <span>Edit</span>
+                    <FiEdit2 className="h-5 w-5" />
                   </Link>
                   <button
                     onClick={() => deleteProduct(product.id)}
                     disabled={deleteLoading === product.id}
-                    className="inline-flex items-center gap-1 px-3 py-2 text-xs bg-error-light text-error rounded-lg hover:bg-error hover:text-white transition-colors disabled:opacity-50"
-                    style={{ minHeight: 44 }}
+                    className="w-10 h-10 flex items-center justify-center bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all shadow-md active:scale-95 disabled:opacity-50"
+                    title="Delete Product"
                   >
                     {deleteLoading === product.id ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-error border-t-transparent rounded-full animate-spin"></div>
-                        <span>Deleting...</span>
-                      </>
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     ) : (
-                      <>
-                        <FiTrash2 className="h-4 w-4" />
-                        <span>Delete</span>
-                      </>
+                      <FiTrash2 className="h-5 w-5" />
                     )}
                   </button>
                 </div>
@@ -261,9 +299,9 @@ export default function AdminProducts() {
                     <td className="px-6 py-4">
                       <div className="flex items-center space-x-3">
                         <div className="w-12 h-12 bg-neutral-100 rounded-lg overflow-hidden shrink-0">
-                          {product.image_url ? (
+                          {product.image_urls?.[0] || product.image_url ? (
                             <img
-                              src={product.image_url}
+                              src={product.image_urls?.[0] || product.image_url}
                               alt={product.name}
                               className="w-full h-full object-cover"
                             />
@@ -274,8 +312,11 @@ export default function AdminProducts() {
                           )}
                         </div>
                         <div>
-                          <p className="font-medium text-neutral-800">
+                          <p className="font-medium text-neutral-800 flex items-center gap-2">
                             {product.name}
+                            {product.isFeatured && (
+                              <FiStar className="h-3 w-3 text-yellow-500 fill-current" title="Featured on Homepage" />
+                            )}
                           </p>
                           <p className="text-sm text-neutral-500 line-clamp-1">
                             {product.description}
@@ -289,11 +330,11 @@ export default function AdminProducts() {
                           {product.category}
                         </span>
                       ) : (
-                        <span className="text-neutral-400">—</span>
+                        <span className="text-neutral-400">N/A</span>
                       )}
                     </td>
                     <td className="px-6 py-4 font-medium text-primary-700">
-                      ${product.price?.toFixed(2)}
+                      GH₵{typeof product.price === 'number' ? product.price.toFixed(2) : Number(product.price || 0).toFixed(2)}
                     </td>
                     <td className="px-6 py-4">
                       <span
@@ -304,31 +345,37 @@ export default function AdminProducts() {
                         {product.stock}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right space-x-2">
-                      <Link
-                        to={`/admin/products/edit/${product.id}`}
-                        className="inline-flex items-center space-x-1 px-3 py-1.5 text-sm bg-info-light text-info rounded-lg hover:bg-info hover:text-white transition-colors"
-                      >
-                        <FiEdit2 className="h-4 w-4" />
-                        <span>Edit</span>
-                      </Link>
-                      <button
-                        onClick={() => deleteProduct(product.id)}
-                        disabled={deleteLoading === product.id}
-                        className="inline-flex items-center space-x-1 px-3 py-1.5 text-sm bg-error-light text-error rounded-lg hover:bg-error hover:text-white transition-colors disabled:opacity-50"
-                      >
-                        {deleteLoading === product.id ? (
-                          <>
-                            <div className="w-4 h-4 border-2 border-error border-t-transparent rounded-full animate-spin"></div>
-                            <span>Deleting...</span>
-                          </>
-                        ) : (
-                          <>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => toggleFeatured(product.id, product.isFeatured || false)}
+                          className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all shadow-sm active:scale-95 ${
+                            product.isFeatured ? "bg-yellow-100 text-yellow-600 hover:bg-yellow-200" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                          }`}
+                          title={product.isFeatured ? "Unfeature Product" : "Feature Product"}
+                        >
+                          <FiStar className={`h-4 w-4 ${product.isFeatured ? "fill-current" : ""}`} />
+                        </button>
+                        <Link
+                          to={`/admin/products/edit/${product.id}`}
+                          className="w-9 h-9 flex items-center justify-center bg-primary-500 text-primary-900 rounded-lg hover:bg-primary-600 transition-all shadow-sm active:scale-95"
+                          title="Edit Product"
+                        >
+                          <FiEdit2 className="h-4 w-4" />
+                        </Link>
+                        <button
+                          onClick={() => deleteProduct(product.id)}
+                          disabled={deleteLoading === product.id}
+                          className="w-9 h-9 flex items-center justify-center bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all shadow-sm active:scale-95 disabled:opacity-50"
+                          title="Delete Product"
+                        >
+                          {deleteLoading === product.id ? (
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                          ) : (
                             <FiTrash2 className="h-4 w-4" />
-                            <span>Delete</span>
-                          </>
-                        )}
-                      </button>
+                          )}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -337,6 +384,15 @@ export default function AdminProducts() {
           </div>
         </div>
       )}
+      <Modal
+        isOpen={modalConfig.isOpen}
+        onClose={() => setModalConfig((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={modalConfig.onConfirm}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        type={modalConfig.type}
+        showCancel={modalConfig.showCancel}
+      />
     </div>
   );
 }

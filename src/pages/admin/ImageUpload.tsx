@@ -1,17 +1,20 @@
 // src/components/admin/ImageUpload.jsx
 import { useState } from "react";
-import { FiUpload, FiX, FiImage } from "react-icons/fi";
+import { FiUploadCloud, FiX } from "react-icons/fi";
 
 export default function ImageUpload({
   onImageUploaded,
-  existingImage,
+  existingImages = [],
   onImageRemove,
+}: {
+  onImageUploaded: (url: string) => void;
+  existingImages?: string[];
+  onImageRemove: (index: number) => void;
 }) {
   const [uploading, setUploading] = useState(false);
-  const [preview, setPreview] = useState(existingImage || null);
   const [error, setError] = useState("");
 
-  async function uploadImage(file) {
+  async function uploadImage(file: File) {
     // Validate file type
     if (!file.type.startsWith("image/")) {
       setError("Please upload an image file");
@@ -52,15 +55,20 @@ export default function ImageUpload({
       );
 
       if (!response.ok) {
-        throw new Error("Failed to upload to Cloudinary");
+        const errorData = await response.json().catch(() => null);
+        console.error("Cloudinary upload error:", response.status, errorData);
+        console.error("Cloud name used:", cloudName);
+        console.error("Upload preset used:", uploadPreset);
+        throw new Error(
+          errorData?.error?.message || "Failed to upload to Cloudinary"
+        );
       }
 
       const data = await response.json();
       const imageUrl = data.secure_url;
 
-      setPreview(imageUrl);
       onImageUploaded(imageUrl);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Error uploading image:", error);
       setError("Failed to upload image. Please try again.");
     } finally {
@@ -68,14 +76,14 @@ export default function ImageUpload({
     }
   }
 
-  async function handleFileChange(e) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (file) {
       await uploadImage(file);
     }
   }
 
-  async function handleDrop(e) {
+  async function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
     if (file) {
@@ -83,19 +91,12 @@ export default function ImageUpload({
     }
   }
 
-  function handleDragOver(e) {
+  function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
   }
 
-  async function handleRemove() {
-    if (preview && existingImage) {
-      // Firebase Storage URLs can be complex, so we just remove the preview
-      // In production, you might want to track file paths separately for deletion
-      console.log("Removing image reference:", existingImage);
-    }
-
-    setPreview(null);
-    onImageRemove?.();
+  function handleRemove(index: number) {
+    onImageRemove(index);
   }
 
   return (
@@ -110,60 +111,60 @@ export default function ImageUpload({
         </div>
       )}
 
-      {preview ? (
-        <div className="relative inline-block">
-          <img
-            src={preview}
-            alt="Product preview"
-            className="w-48 h-48 object-cover rounded-lg border-2 border-gray-200"
-          />
-          <button
-            type="button"
-            onClick={handleRemove}
-            className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1 hover:bg-red-700 transition-colors"
-            title="Remove image"
+      <div className="flex flex-wrap gap-4">
+        {existingImages.map((img, index) => (
+          <div key={index} className="relative inline-block">
+            <img
+              src={img}
+              alt={`Product preview ${index + 1}`}
+              className="w-32 h-32 object-cover rounded-lg border-2 border-gray-200 shadow-sm"
+            />
+            <button
+              type="button"
+              onClick={() => handleRemove(index)}
+              className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1.5 hover:bg-red-700 transition-colors shadow-md z-10"
+              title="Remove image"
+            >
+              <FiX className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+
+        {existingImages.length < 5 && (
+          <div
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            className="w-32 h-32 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center hover:border-primary-500 transition-colors cursor-pointer bg-gray-50 flex-shrink-0"
           >
-            <FiX className="h-4 w-4" />
-          </button>
-        </div>
-      ) : (
-        <div
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-          className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-indigo-500 transition-colors cursor-pointer bg-gray-50"
-        >
-          <input
-            type="file"
-            id="image-upload"
-            accept="image/*"
-            onChange={handleFileChange}
-            className="hidden"
-            disabled={uploading}
-          />
-          <label
-            htmlFor="image-upload"
-            className="cursor-pointer flex flex-col items-center space-y-2"
-          >
-            {uploading ? (
-              <>
-                <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                <span className="text-sm text-gray-600">Uploading...</span>
-              </>
-            ) : (
-              <>
-                <FiUpload className="h-12 w-12 text-gray-400" />
-                <FiImage className="h-8 w-8 text-gray-300 -mt-8 ml-8" />
-                <span className="text-sm font-medium text-indigo-600">
-                  Click to upload
-                </span>
-                <span className="text-xs text-gray-500">
-                  or drag and drop (PNG, JPG, GIF up to 5MB)
-                </span>
-              </>
-            )}
-          </label>
-        </div>
-      )}
+            <input
+              type="file"
+              id="image-upload"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+              disabled={uploading}
+            />
+            <label
+              htmlFor="image-upload"
+              className="cursor-pointer w-full h-full flex flex-col items-center justify-center space-y-1 p-2 text-center"
+            >
+              {uploading ? (
+                <>
+                  <div className="w-6 h-6 border-2 border-primary-600 border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-[10px] text-gray-600">Uploading...</span>
+                </>
+              ) : (
+                <>
+                  <FiUploadCloud className="h-6 w-6 text-gray-400" />
+                  <span className="text-xs font-medium text-primary-600 mt-1">
+                    Add Image
+                  </span>
+                </>
+              )}
+            </label>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

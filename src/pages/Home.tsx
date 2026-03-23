@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import NewsletterForm from "../components/NewsletterForm";
-import { collection, query, orderBy, limit, getDocs } from "firebase/firestore";
+import { collection, query, limit, getDocs, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import {
   FiShoppingBag,
@@ -14,49 +14,30 @@ import {
   FiShield,
   FiStar,
 } from "react-icons/fi";
+import { GiDress, GiHighHeel, GiHandBag } from "react-icons/gi";
 
 export default function Home() {
-  const [featuredProducts, setFeaturedProducts] = useState([]);
-  const [loading, setLoading] = useState(true); // products loading
-  const [videoIndex, setVideoIndex] = useState(0);
-  const videoRefs = useRef([]);
+  const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const featuredSliderRef = useRef<HTMLDivElement>(null);
+  const isHoveredRef = useRef(false);
 
-  // Cloudinary video URLs with transformation for better streaming
-  const videos = [
-    "https://res.cloudinary.com/dxjrmcfmm/video/upload/q_auto,w_1920,h_1080/v1771859560/6121230-uhd_4096_2160_25fps_wvibo3.mp4",
-    "https://res.cloudinary.com/dxjrmcfmm/video/upload/q_auto,w_1920,h_1080/v1771859419/8423878-uhd_4096_2160_25fps_hcmji4.mp4",
-    "https://res.cloudinary.com/dxjrmcfmm/video/upload/q_auto,w_1920,h_1080/v1771858192/8387487-uhd_4096_2160_25fps_ercgzf.mp4",
-    "https://res.cloudinary.com/dxjrmcfmm/video/upload/q_auto,w_1920,h_1080/v1771858317/6120425-uhd_4096_2160_25fps_i7s191.mp4",
+  // Hero background images
+  const heroImages = [
+    "https://lh3.googleusercontent.com/p/AF1QipM4u8ngMJlvMbSo_9Jrtwi8l-LJZ9N5LIOlnoQn=s1360-w1360-h1020-rw",
+    "https://lh3.googleusercontent.com/p/AF1QipNNn81C9wYrssaZEDml6_HbcBNPZUID63NYtBVM=s1360-w1360-h1020-rw",
+    "https://lh3.googleusercontent.com/p/AF1QipM_YQR9yMVcItQaHp-KDRPTbn9XYLCmCFCn1elH=s1920-w1920-h1080-rw",
+    "https://lh3.googleusercontent.com/p/AF1QipMwTxglHpY3LdsJrK1I0hiX0U97C_BGGA5qaQY2=s1920-w1920-h1080-rw",
   ];
 
-  // Fallback images in case videos don't load
-  const fallbackImages = [
-    "https://images.pexels.com/photos/994523/pexels-photo-994523.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-    "https://images.pexels.com/photos/1082529/pexels-photo-1082529.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-    "https://images.pexels.com/photos/1021299/pexels-photo-1021299.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-    "https://images.pexels.com/photos/1485031/pexels-photo-1485031.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-  ];
-
-  // Auto-rotate videos
+  // Auto-rotate images
   useEffect(() => {
     const interval = setInterval(() => {
-      setVideoIndex((prev) => (prev + 1) % videos.length);
-    }, 8000); // Change video every 8 seconds
+      setSlideIndex((prev) => (prev + 1) % heroImages.length);
+    }, 8000);
     return () => clearInterval(interval);
-  }, [videos.length]);
-
-  // Play/pause videos based on index
-  useEffect(() => {
-    videoRefs.current.forEach((video, index) => {
-      if (video) {
-        if (index === videoIndex) {
-          video.play().catch((err) => console.log("Autoplay prevention:", err));
-        } else {
-          video.pause();
-        }
-      }
-    });
-  }, [videoIndex]);
+  }, [heroImages.length]);
 
   useEffect(() => {
     let isMounted = true;
@@ -65,15 +46,21 @@ export default function Home() {
       try {
         const q = query(
           collection(db, "products"),
-          orderBy("created_at", "desc"),
-          limit(4),
+          where("isFeatured", "==", true),
+          limit(10),
         );
 
         const querySnapshot = await getDocs(q);
-        const products = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
+        const products = querySnapshot.docs
+          .map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          }))
+          .sort((a: any, b: any) => {
+            const dateA = new Date(a.created_at || 0).getTime();
+            const dateB = new Date(b.created_at || 0).getTime();
+            return dateB - dateA;
+          });
 
         if (isMounted && products) {
           setFeaturedProducts(products || []);
@@ -87,46 +74,66 @@ export default function Home() {
 
     fetchProducts();
 
-    // Set playback rate for all videos
-    videoRefs.current.forEach((video) => {
-      if (video) video.playbackRate = 0.75; // Slow motion effect
-    });
-
     return () => {
       isMounted = false;
     };
   }, []);
 
-  // Show the hero immediately; keep a loader only for the featured products
+  // Auto-scroll mobile slider for featured products smoothly
+  useEffect(() => {
+    let animationFrameId: number;
+    let lastTime = 0;
+    const pixelsPerSecond = 30; // Scrolling speed
+
+    const animateContent = (currentTime: number) => {
+      const slider = featuredSliderRef.current;
+
+      // Only animate on mobile devices and when not hovered/touched
+      if (
+        slider &&
+        featuredProducts.length > 0 &&
+        window.innerWidth < 640 &&
+        !isHoveredRef.current
+      ) {
+        if (!lastTime) lastTime = currentTime;
+        const deltaTime = (currentTime - lastTime) / 1000;
+
+        slider.scrollLeft += pixelsPerSecond * deltaTime;
+
+        // Loop back smoothly
+        if (slider.scrollLeft >= slider.scrollWidth - slider.clientWidth - 1) {
+          slider.scrollLeft = 0;
+        }
+      } else {
+        lastTime = 0; // Reset timer when paused or not applicable
+      }
+
+      animationFrameId = requestAnimationFrame(animateContent);
+    };
+
+    animationFrameId = requestAnimationFrame(animateContent);
+
+    return () => {
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+    };
+  }, [featuredProducts]);
 
   return (
-    <div className="bg-white">
-      {/* Hero Section with Multiple Video Background */}
+    <div className="bg-neutral-50">
+      {/* Hero Section with Image Slider Background */}
       <section className="relative h-screen flex items-center justify-center overflow-hidden">
-        {/* Multiple Videos with Fade Transition */}
+        {/* Image Slides with Fade Transition */}
         <div className="absolute inset-0 w-full h-full">
-          {videos.map((src, index) => (
+          {heroImages.map((src, index) => (
             <div
-              key={src}
+              key={index}
               className={`absolute inset-0 transition-opacity duration-2000 ${
-                index === videoIndex ? "opacity-100" : "opacity-0"
+                index === slideIndex ? "opacity-100" : "opacity-0"
               }`}
             >
-              <video
-                ref={(el) => (videoRefs.current[index] = el)}
-                loop
-                muted
-                playsInline
-                preload="auto"
-                className="absolute min-w-full min-h-full object-cover"
-                onError={(e) => console.error("Video error:", e)}
-              >
-                <source src={src} type="video/mp4" />
-              </video>
-              {/* Fallback image */}
               <img
-                src={fallbackImages[index]}
-                alt="Fashion background"
+                src={src}
+                alt={`Treasure Ghana ${index + 1}`}
                 className="absolute min-w-full min-h-full object-cover"
               />
             </div>
@@ -135,112 +142,108 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/50"></div>
         </div>
 
-        {/* Video Indicators */}
-        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-20 flex space-x-2">
-          {videos.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => setVideoIndex(index)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                index === videoIndex
-                  ? "w-8 bg-white"
-                  : "w-2 bg-white/50 hover:bg-white/80"
-              }`}
-              aria-label={`View video ${index + 1}`}
-            />
-          ))}
-        </div>
-
         {/* Content */}
         <div className="relative z-10 max-w-4xl mx-auto px-3 sm:px-4 text-center text-white">
           <div className="inline-block px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-4 sm:mb-6 animate-fade-in">
             <span className="text-white/90 text-xs tracking-[0.15em] sm:tracking-[0.2em] uppercase">
-              ✨ Nafi's Apparel - Est. 2024
+              ✨ Treasure Ghana - Est. 2024
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-light text-white mb-4 sm:mb-6 leading-tight animate-fade-in-up">
+          <h1 className="text-6xl sm:text-7xl lg:text-8xl font-light text-white mb-4 sm:mb-6 leading-tight animate-fade-in-up">
             Where Style
-            <span className="block font-serif italic text-amber-300 mt-1 sm:mt-2">
+            <span className="block font-serif italic text-primary-400 mt-1 sm:mt-2">
               Meets Elegance
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg md:text-xl text-white/85 mb-6 sm:mb-10 max-w-2xl mx-auto font-light animate-fade-in-up animation-delay-200 px-2">
+          <p className="text-xl sm:text-xl md:text-xl text-white/85 mb-8 sm:mb-12 max-w-2xl mx-auto font-light animate-fade-in-up animation-delay-200 px-2">
             Discover our carefully curated collection of timeless pieces
             designed for the modern individual who values quality and
             authenticity.
           </p>
 
+          {/* Slide Indicators */}
+          <div className="flex justify-center space-x-3 mb-6 sm:mb-8 animate-fade-in-up animation-delay-300">
+            {heroImages.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setSlideIndex(index)}
+                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                  index === slideIndex
+                    ? "bg-white shadow-[0_0_12px_rgba(255,255,255,0.8)] scale-110"
+                    : "bg-white/40 hover:bg-white/70"
+                }`}
+                aria-label={`View slide ${index + 1}`}
+              />
+            ))}
+          </div>
+
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 animate-fade-in-up animation-delay-400 px-2">
             <Link
               to="/shop"
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-indigo-600 to-amber-500 text-white rounded-full hover:shadow-2xl transition-all transform hover:scale-105 group font-semibold text-sm sm:text-base"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-primary-700 to-primary-500 text-white rounded-full hover:shadow-2xl transition-all transform hover:scale-105 group font-semibold text-sm sm:text-base"
             >
               <FiShoppingBag className="mr-2 h-4 sm:h-5 w-4 sm:w-5" />
               Explore Collection
               <FiArrowRight className="ml-2 h-3 sm:h-4 w-3 sm:w-4 group-hover:translate-x-1 transition-transform" />
             </Link>
-            <button className="w-full sm:w-auto inline-flex items-center justify-center px-6 sm:px-8 py-3 sm:py-4 bg-white/10 backdrop-blur-md text-white rounded-full hover:bg-white/20 transition-all border border-white/30 group font-semibold text-sm sm:text-base">
+            <a
+              href="#our-heritage"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-6 sm:px-8 py-3 sm:py-4 bg-white/10 backdrop-blur-md text-white rounded-full hover:bg-white/20 transition-all border border-white/30 group font-semibold text-sm sm:text-base"
+            >
               <FiHeart className="mr-2 h-4 sm:h-5 w-4 sm:w-5" />
               Learn More
-            </button>
-          </div>
-        </div>
-
-        {/* Minimal scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10">
-          <div className="w-5 h-8 border border-white/50 rounded-full flex justify-center">
-            <div className="w-1 h-2 bg-white/50 rounded-full mt-2 animate-pulse"></div>
+            </a>
           </div>
         </div>
       </section>
 
       {/* Trust Badges Section */}
-      <section className="bg-gradient-to-r from-white via-indigo-50 to-white py-12 sm:py-16 border-b border-indigo-100">
+      <section className="bg-neutral-50 py-12 sm:py-16 border-b-2 border-primary-400">
         <div className="max-w-7xl mx-auto px-3 sm:px-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+          <div className="grid grid-cols-4 gap-2 sm:gap-6 lg:gap-8">
             <div className="text-center group">
-              <div className="w-12 sm:w-16 h-12 sm:h-16 bg-gradient-to-br from-indigo-600 to-amber-500 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:scale-110 transition-transform">
-                <FiTruck className="h-6 sm:h-8 w-6 sm:w-8 text-white" />
+              <div className="w-16 h-16 bg-gradient-to-br from-primary-700 to-primary-500 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                <FiTruck className="h-8 w-8 text-white" />
               </div>
-              <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-sm sm:text-base">
-                Free Shipping
+              <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-xs sm:text-base leading-tight">
+                Free Delivery
               </h3>
-              <p className="text-xs sm:text-sm text-gray-600">
-                On orders above $100
+              <p className="text-[10px] sm:text-sm text-gray-600 hidden sm:block">
+                All orders
               </p>
             </div>
             <div className="text-center group">
-              <div className="w-12 sm:w-16 h-12 sm:h-16 bg-gradient-to-br from-indigo-600 to-amber-500 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:scale-110 transition-transform">
-                <FiRotateCcw className="h-6 sm:h-8 w-6 sm:w-8 text-white" />
+              <div className="w-16 h-16 bg-gradient-to-br from-primary-700 to-primary-500 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                <FiRotateCcw className="h-8 w-8 text-white" />
               </div>
-              <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-sm sm:text-base">
+              <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-xs sm:text-base leading-tight">
                 Easy Returns
               </h3>
-              <p className="text-xs sm:text-sm text-gray-600">
+              <p className="text-[10px] sm:text-sm text-gray-600 hidden sm:block">
                 30-day return policy
               </p>
             </div>
             <div className="text-center group">
-              <div className="w-12 sm:w-16 h-12 sm:h-16 bg-gradient-to-br from-indigo-600 to-amber-500 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:scale-110 transition-transform">
-                <FiShield className="h-6 sm:h-8 w-6 sm:w-8 text-white" />
+              <div className="w-16 h-16 bg-gradient-to-br from-primary-700 to-primary-500 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                <FiShield className="h-8 w-8 text-white" />
               </div>
-              <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-sm sm:text-base">
+              <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-xs sm:text-base leading-tight">
                 Secure Payment
               </h3>
-              <p className="text-xs sm:text-sm text-gray-600">
+              <p className="text-[10px] sm:text-sm text-gray-600 hidden sm:block">
                 100% protected checkout
               </p>
             </div>
             <div className="text-center group">
-              <div className="w-12 sm:w-16 h-12 sm:h-16 bg-gradient-to-br from-indigo-600 to-amber-500 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:scale-110 transition-transform">
-                <FiStar className="h-6 sm:h-8 w-6 sm:w-8 text-white" />
+              <div className="w-16 h-16 bg-gradient-to-br from-primary-700 to-primary-500 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                <FiStar className="h-8 w-8 text-white" />
               </div>
-              <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-sm sm:text-base">
+              <h3 className="font-semibold text-gray-900 mb-1 sm:mb-2 text-xs sm:text-base leading-tight">
                 Premium Quality
               </h3>
-              <p className="text-xs sm:text-sm text-gray-600">
+              <p className="text-[10px] sm:text-sm text-gray-600 hidden sm:block">
                 Handpicked collections
               </p>
             </div>
@@ -249,19 +252,19 @@ export default function Home() {
       </section>
 
       {/* Featured Collection - Enhanced Grid */}
-      <section className="py-16 sm:py-20 md:py-28 bg-white relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-100/20 rounded-full -mr-48 -mt-48 blur-3xl"></div>
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-amber-100/20 rounded-full -ml-48 -mb-48 blur-3xl"></div>
+      <section className="py-16 sm:py-20 md:py-28 bg-neutral-50 relative overflow-hidden border-b-2 border-primary-400">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-primary-100/20 rounded-full -mr-48 -mt-48 blur-3xl"></div>
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary-100/20 rounded-full -ml-48 -mb-48 blur-3xl"></div>
 
         <div className="max-w-7xl mx-auto px-3 sm:px-4 relative z-10">
           <div className="text-center mb-12 sm:mb-16 md:mb-20">
-            <span className="inline-block text-indigo-600 text-xs sm:text-sm tracking-[0.2em] uppercase font-semibold mb-2 sm:mb-4">
+            <span className="inline-block text-primary-700 text-xs sm:text-sm tracking-[0.2em] uppercase font-semibold mb-2 sm:mb-4">
               New Collection
             </span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-light text-gray-900 mb-4 sm:mb-6">
+            <h2 className="text-4xl sm:text-5xl md:text-5xl lg:text-5xl font-light text-gray-900 mb-4 sm:mb-6">
               Featured Pieces
             </h2>
-            <div className="w-12 sm:w-16 h-1 bg-gradient-to-r from-indigo-600 to-amber-500 mx-auto mb-4 sm:mb-6"></div>
+            <div className="w-12 sm:w-16 h-1 bg-gradient-to-r from-primary-700 to-primary-500 mx-auto mb-4 sm:mb-6"></div>
             <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-2xl mx-auto px-2">
               Handpicked pieces from our latest collection that define timeless
               elegance
@@ -269,13 +272,13 @@ export default function Home() {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 md:gap-8">
-              {[0, 1, 2, 3].map((n) => (
+            <div className="flex overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6 md:gap-8 pb-4 scrollbar-hide snap-x">
+              {[0, 1, 2, 3, 4, 5].map((n) => (
                 <div
                   key={n}
-                  className="group bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 animate-pulse"
+                  className="group bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 animate-pulse shrink-0 w-[55vw] sm:w-auto snap-start"
                 >
-                  <div className="block relative aspect-square overflow-hidden bg-gray-50">
+                  <div className="block relative aspect-square overflow-hidden bg-neutral-50">
                     <div className="w-full h-full bg-gray-200" />
                   </div>
                   <div className="p-4 sm:p-6">
@@ -293,11 +296,18 @@ export default function Home() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 md:gap-8">
+            <div
+              ref={featuredSliderRef}
+              onMouseEnter={() => (isHoveredRef.current = true)}
+              onMouseLeave={() => (isHoveredRef.current = false)}
+              onTouchStart={() => (isHoveredRef.current = true)}
+              onTouchEnd={() => (isHoveredRef.current = false)}
+              className="flex overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 md:gap-8 pb-4 scrollbar-hide"
+            >
               {featuredProducts.map((product, index) => (
                 <div
                   key={product.id}
-                  className="animate-fade-in-up"
+                  className="animate-fade-in-up shrink-0 w-[55vw] sm:w-auto"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
                   <ProductCard product={product} />
@@ -309,7 +319,7 @@ export default function Home() {
           <div className="text-center mt-12 sm:mt-16 md:mt-20">
             <Link
               to="/shop"
-              className="inline-flex items-center px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-indigo-600 to-amber-500 text-white rounded-full hover:shadow-xl transition-all transform hover:scale-105 font-semibold group text-sm sm:text-base"
+              className="inline-flex items-center px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-primary-700 to-primary-500 text-white rounded-full hover:shadow-xl transition-all transform hover:scale-105 font-semibold group text-sm sm:text-base"
             >
               View Full Collection
               <FiArrowRight className="ml-2 h-3 sm:h-4 w-3 sm:w-4 group-hover:translate-x-1 transition-transform" />
@@ -319,24 +329,28 @@ export default function Home() {
       </section>
 
       {/* Brand Story - Enhanced */}
-      <section className="py-16 sm:py-20 md:py-28 bg-gradient-to-b from-gray-50 to-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_20%,rgba(99,102,241,0.05)_20%,rgba(99,102,241,0.05)_40%,transparent_40%,transparent_60%,rgba(99,102,241,0.05)_60%,rgba(99,102,241,0.05)_80%,transparent_80%,transparent)] bg-[length:50px_50px]"></div>
-
+      <section
+        id="our-heritage"
+        className="py-16 sm:py-20 md:py-28 bg-gradient-to-b from-gray-50 to-white relative overflow-hidden border-b-2 border-primary-400"
+      >
         <div className="max-w-4xl mx-auto px-3 sm:px-4 relative z-10">
           <div className="text-center mb-10 sm:mb-16">
-            <span className="inline-block text-indigo-600 text-xs sm:text-sm tracking-[0.2em] uppercase font-semibold mb-2 sm:mb-4">
+            <span className="inline-block text-primary-700 text-xs sm:text-sm tracking-[0.2em] uppercase font-semibold mb-2 sm:mb-4">
               Our Heritage
             </span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-light text-gray-900 mb-6 sm:mb-8">
-              <span className="font-serif italic">Crafted with</span> Purpose
+            <h2 className="text-5xl sm:text-6xl md:text-6xl font-light text-gray-900 mb-6 sm:mb-8">
+              <span className="font-serif italic text-primary-700">
+                Crafted with
+              </span>{" "}
+              Purpose
             </h2>
           </div>
 
           <div className="prose prose-lg max-w-none text-center">
             <p className="text-base sm:text-lg md:text-xl text-gray-700 leading-relaxed mb-6 sm:mb-8 px-2">
               At{" "}
-              <span className="font-semibold text-indigo-600">
-                Nafi's Apparel
+              <span className="font-semibold text-primary-700">
+                Treasure Ghana
               </span>
               , we believe that true style is found in simplicity and
               authenticity. Each piece is thoughtfully designed to become a
@@ -352,7 +366,7 @@ export default function Home() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 mt-10 sm:mt-16 pt-10 sm:pt-16 border-t border-gray-200">
             <div className="text-center">
-              <p className="text-3xl sm:text-4xl font-light text-indigo-600 mb-1 sm:mb-2">
+              <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-1 sm:mb-2">
                 500+
               </p>
               <p className="text-xs sm:text-sm md:text-base text-gray-600 font-medium">
@@ -360,7 +374,7 @@ export default function Home() {
               </p>
             </div>
             <div className="text-center">
-              <p className="text-3xl sm:text-4xl font-light text-indigo-600 mb-1 sm:mb-2">
+              <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-1 sm:mb-2">
                 1000+
               </p>
               <p className="text-xs sm:text-sm md:text-base text-gray-600 font-medium">
@@ -368,7 +382,7 @@ export default function Home() {
               </p>
             </div>
             <div className="text-center">
-              <p className="text-3xl sm:text-4xl font-light text-indigo-600 mb-1 sm:mb-2">
+              <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-1 sm:mb-2">
                 4.9★
               </p>
               <p className="text-xs sm:text-sm md:text-base text-gray-600 font-medium">
@@ -380,45 +394,49 @@ export default function Home() {
       </section>
 
       {/* Categories Showcase */}
-      <section className="py-16 sm:py-20 md:py-28 bg-white">
+      <section className="py-16 sm:py-20 md:py-28 bg-neutral-50">
         <div className="max-w-7xl mx-auto px-3 sm:px-4">
           <div className="text-center mb-10 sm:mb-16">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-light text-gray-900 mb-3 sm:mb-4">
+            <h2 className="text-4xl sm:text-5xl md:text-5xl lg:text-5xl font-light text-gray-900 mb-3 sm:mb-4">
               Shop by Category
             </h2>
-            <div className="w-12 sm:w-16 h-1 bg-gradient-to-r from-indigo-600 to-amber-500 mx-auto"></div>
+            <div className="w-12 sm:w-16 h-1 bg-gradient-to-r from-primary-700 to-primary-500 mx-auto"></div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
+          <div className="flex overflow-x-auto md:grid md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 pb-4 scrollbar-hide snap-x">
             {[
               {
-                name: "Women's Collection",
-                color: "from-pink-500 to-rose-500",
+                name: "Bags",
+                icon: GiHandBag,
+                query: "bags",
               },
               {
-                name: "Men's Collection",
-                color: "from-blue-500 to-indigo-600",
+                name: "Shirts",
+                icon: GiDress,
+                query: "shirt",
               },
-              { name: "New Arrivals", color: "from-purple-500 to-pink-500" },
+              {
+                name: "Shoes",
+                icon: GiHighHeel,
+                query: "shoe",
+              },
             ].map((category, index) => (
               <Link
                 key={index}
-                to="/shop"
-                className="group relative h-56 sm:h-72 md:h-80 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all transform hover:scale-105"
+                to={`/shop?category=${category.query}`}
+                className="group relative h-56 sm:h-72 md:h-80 bg-white rounded-3xl border border-primary-50 shadow-sm hover:shadow-xl transition-all transform hover:-translate-y-2 flex flex-col items-center justify-center p-6 text-center shrink-0 w-[75vw] md:w-auto snap-start"
               >
-                <div
-                  className={`absolute inset-0 bg-gradient-to-br ${category.color} opacity-80 group-hover:opacity-90 transition-opacity`}
-                ></div>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <h3 className="text-xl sm:text-2xl md:text-3xl font-light text-white mb-3 sm:mb-4 text-center px-2">
-                    {category.name}
-                  </h3>
-                  <div className="flex items-center text-white group-hover:translate-x-2 transition-transform">
-                    <span className="text-sm sm:text-base md:text-lg font-medium">
-                      Shop Now
-                    </span>
-                    <FiArrowRight className="ml-2 h-4 sm:h-5 w-4 sm:w-5" />
-                  </div>
+                <div className="w-28 h-28 bg-primary-50 rounded-full flex items-center justify-center mb-6 group-hover:bg-primary-100 transition-colors duration-500">
+                  <category.icon className="h-14 w-14 text-primary-600 group-hover:scale-110 transition-transform duration-500" />
+                </div>
+                <h3 className="text-xl sm:text-2xl font-serif font-bold text-gray-900 mb-2">
+                  {category.name}
+                </h3>
+                <div className="flex items-center text-primary-600 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
+                  <span className="text-sm font-semibold uppercase tracking-wider">
+                    Shop Now
+                  </span>
+                  <FiArrowRight className="ml-2 h-4 w-4" />
                 </div>
               </Link>
             ))}
@@ -426,18 +444,17 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Newsletter Section */}
-      <section className="py-16 sm:py-20 md:py-28 bg-gradient-to-r from-indigo-900 via-indigo-800 to-amber-900 relative overflow-hidden">
+      <section className="py-16 sm:py-20 md:py-28 bg-gradient-to-br from-primary-900 via-primary-800 to-primary-900 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full -mr-48 blur-3xl"></div>
 
         <div className="max-w-3xl mx-auto px-3 sm:px-4 relative z-10 text-center">
-          <span className="inline-block text-indigo-300 text-xs sm:text-sm tracking-[0.2em] uppercase font-semibold mb-4 sm:mb-6">
+          <span className="inline-block text-primary-300 text-xs sm:text-sm tracking-[0.2em] uppercase font-semibold mb-4 sm:mb-6">
             Stay Updated
           </span>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-light text-white mb-4 sm:mb-6">
+          <h2 className="text-4xl sm:text-5xl md:text-5xl lg:text-5xl font-light text-white mb-4 sm:mb-6">
             Subscribe to Our Newsletter
           </h2>
-          <p className="text-indigo-100 text-base sm:text-lg mb-8 sm:mb-10 max-w-xl mx-auto px-2">
+          <p className="text-primary-100 text-base sm:text-lg mb-8 sm:mb-10 max-w-xl mx-auto px-2">
             Get exclusive offers, new arrivals, and styling tips delivered to
             your inbox
           </p>

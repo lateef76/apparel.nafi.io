@@ -1,58 +1,56 @@
-// src/contexts/auth/AuthProvider.jsx
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { AuthContext } from "./AuthContext";
 import { auth } from "../../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
+import type { User, UserProfile } from "../../types/auth";
 import {
-  getProfile,
-  signUp,
-  signIn,
+  getUserProfile,
+  signUpUser,
+  signInUser,
   signOut as signOutUtil,
   signInWithGoogle,
 } from "./authUtils";
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const initialized = useRef(false);
 
-  const fetchProfile = useCallback(async (userId) => {
-    const profile = await getProfile(userId);
-    setProfile(profile);
-    return profile;
-  }, []);
+
 
   useEffect(() => {
     let mounted = true;
-    let authInitialized = false;
 
     async function initialize() {
+      if (initialized.current) return;
+      
       try {
-        // Restore auth state from localStorage immediately to avoid flash
         const savedUser = localStorage.getItem("auth_user");
         const savedProfile = localStorage.getItem("auth_profile");
 
         if (savedUser && savedProfile) {
           try {
-            setUser(JSON.parse(savedUser));
-            setProfile(JSON.parse(savedProfile));
+            const parsedUser = JSON.parse(savedUser) as User;
+            const parsedProfile = JSON.parse(savedProfile) as UserProfile;
+            
+            if (mounted) {
+              setUser(parsedUser);
+              setProfile(parsedProfile);
+            }
           } catch (e) {
-            // Invalid stored data, clear it
             localStorage.removeItem("auth_user");
             localStorage.removeItem("auth_profile");
           }
         }
 
-        // If there's a leftover URL hash (from OAuth) clear it to avoid showing '/#'
-        if (window?.location?.hash) {
-          window.history.replaceState(
-            null,
-            "",
-            window.location.pathname + window.location.search,
-          );
+        if (window?.location?.hash && window.location.hash.includes('access_token')) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
         }
       } catch (error) {
-        console.error("Error initializing auth:", error);
+        console.error("Auth init error:", error);
+      } finally {
+        initialized.current = true;
       }
     }
 
@@ -61,71 +59,48 @@ export function AuthProvider({ children }) {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!mounted) return;
 
-      authInitialized = true;
-
-      // Only log in development
       if (import.meta.env.DEV) {
-        console.log(
-          "Auth state changed:",
-          firebaseUser ? firebaseUser.email : "No user",
-        );
+        console.log("Auth event:", firebaseUser ? firebaseUser.email : "none");
       }
 
       if (firebaseUser) {
-        // clear URL hash when sign-in event occurs (OAuth redirect)
-        try {
-          if (window?.location?.hash) {
-            window.history.replaceState(
-              null,
-              "",
-              window.location.pathname + window.location.search,
-            );
-          }
-        } catch (e) {
-          /* ignore */
-        }
+        const currentUserProfile = await getUserProfile(firebaseUser.uid);
+        const profileData: UserProfile = currentUserProfile || {
+          id: firebaseUser.uid,
+          email: firebaseUser.email,
+          full_name: firebaseUser.displayName || firebaseUser.email,
+          role: "user",
+        };
 
-        setUser(firebaseUser);
-        let profile = await getProfile(firebaseUser.uid);
-        if (!profile) {
-          profile = {
-            id: firebaseUser.uid,
-            email: firebaseUser.email,
-            full_name: firebaseUser.displayName || firebaseUser.email,
-            role: "user",
-          };
-        }
-        setProfile(profile);
+        const userData: User = {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          displayName: firebaseUser.displayName,
+        };
 
-        // Save to localStorage for faster hydration on next load
-        localStorage.setItem(
-          "auth_user",
-          JSON.stringify({
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            displayName: firebaseUser.displayName,
-          }),
-        );
-        localStorage.setItem("auth_profile", JSON.stringify(profile));
+        if (mounted) {
+          setUser(userData);
+          setProfile(profileData);
+          localStorage.setItem("auth_user", JSON.stringify(userData));
+          localStorage.setItem("auth_profile", JSON.stringify(profileData));
+        }
       } else {
-        setUser(null);
-        setProfile(null);
-        localStorage.removeItem("auth_user");
-        localStorage.removeItem("auth_profile");
+        if (mounted) {
+          setUser(null);
+          setProfile(null);
+          localStorage.removeItem("auth_user");
+          localStorage.removeItem("auth_profile");
+        }
       }
 
-      setLoading(false);
+      if (mounted) setLoading(false);
     });
 
     return () => {
       mounted = false;
-      try {
-        unsubscribe?.();
-      } catch (err) {
-        // ignore
-      }
+      unsubscribe();
     };
-  }, [fetchProfile]);
+  }, []);
 
   async function signOut() {
     setUser(null);
@@ -144,8 +119,8 @@ export function AuthProvider({ children }) {
       user,
       profile,
       loading,
-      signUp,
-      signIn,
+      signUp: signUpUser,
+      signIn: signInUser,
       signOut,
       signInWithGoogle,
       isAdmin: profile?.role === "admin",

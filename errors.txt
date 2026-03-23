@@ -1,0 +1,70 @@
+src/components/ProtectedRoute.tsx(5,42): error TS7031: Binding element 'children' implicitly has an 'any' type.
+src/contexts/auth/AuthProvider.tsx(27,9): error TS6133: 'authInitialized' is declared but its value is never read.
+src/contexts/auth/authUtils.ts(10,10): error TS6133: 'collection' is declared but its value is never read.
+src/contexts/auth/authUtils.ts(25,30): error TS7006: Parameter 'error' implicitly has an 'any' type.
+src/contexts/auth/authUtils.ts(56,34): error TS7006: Parameter 'userId' implicitly has an 'any' type.
+src/contexts/auth/authUtils.ts(71,30): error TS7006: Parameter 'email' implicitly has an 'any' type.
+src/contexts/auth/authUtils.ts(71,37): error TS7006: Parameter 'password' implicitly has an 'any' type.
+src/contexts/auth/authUtils.ts(71,47): error TS7006: Parameter 'fullName' implicitly has an 'any' type.
+src/contexts/auth/authUtils.ts(99,30): error TS7006: Parameter 'email' implicitly has an 'any' type.
+src/contexts/auth/authUtils.ts(99,37): error TS7006: Parameter 'password' implicitly has an 'any' type.
+src/contexts/cart/CartProvider.tsx(15,32): error TS7031: Binding element 'children' implicitly has an 'any' type.
+src/contexts/cart/CartProvider.tsx(24,22): error TS7006: Parameter 'product' implicitly has an 'any' type.
+src/contexts/cart/CartProvider.tsx(25,19): error TS7006: Parameter 'prevItems' implicitly has an 'any' type.
+src/contexts/cart/CartProvider.tsx(28,27): error TS7006: Parameter 'productId' implicitly has an 'any' type.
+src/contexts/cart/CartProvider.tsx(29,19): error TS7006: Parameter 'prevItems' implicitly has an 'any' type.
+src/contexts/cart/CartProvider.tsx(32,27): error TS7006: Parameter 'productId' implicitly has an 'any' type.
+src/contexts/cart/CartProvider.tsx(32,38): error TS7006: Parameter 'newQuantity' implicitly has an 'any' type.
+src/contexts/cart/CartProvider.tsx(33,19): error TS7006: Parameter 'prevItems' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(15,35): error TS7006: Parameter 'items' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(23,36): error TS7006: Parameter 'items' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(24,24): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(24,29): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(27,36): error TS7006: Parameter 'items' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(28,24): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(28,29): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(31,31): error TS7006: Parameter 'items' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(31,38): error TS7006: Parameter 'product' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(32,36): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(35,23): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(43,36): error TS7006: Parameter 'items' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(43,43): error TS7006: Parameter 'productId' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(44,24): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(47,36): error TS7006: Parameter 'items' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(47,43): error TS7006: Parameter 'productId' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(47,54): error TS7006: Parameter 'newQuantity' implicitly has an 'any' type.
+src/contexts/cart/cartUtils.ts(52,21): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/pages/admin/ImageUpload.tsx(3,25): error TS6133: 'FiImage' is declared but its value is never read.
+src/pages/admin/ImageUpload.tsx(6,3): error TS7031: Binding element 'onImageUploaded' implicitly has an 'any' type.
+src/pages/admin/ImageUpload.tsx(7,3): error TS7031: Binding element 'existingImage' implicitly has an 'any' type.
+src/pages/admin/ImageUpload.tsx(8,3): error TS7031: Binding element 'onImageRemove' implicitly has an 'any' type.
+src/pages/admin/ImageUpload.tsx(14,30): error TS7006: Parameter 'file' implicitly has an 'any' type.
+src/pages/admin/ImageUpload.tsx(77,35): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/pages/admin/ImageUpload.tsx(84,29): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/pages/admin/ImageUpload.tsx(92,27): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/pages/admin/Orders.tsx(15,3): error TS6133: 'FiPackage' is declared but its value is never read.
+src/pages/admin/Orders.tsx(17,3): error TS6133: 'FiTruck' is declared but its value is never read.
+src/pages/admin/Orders.tsx(18,3): error TS6133: 'FiClock' is declared but its value is never read.
+src/pages/admin/Orders.tsx(256,39): error TS2339: Property 'order_number' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(262,35): error TS2339: Property 'user_profile' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(264,34): error TS2339: Property 'user_profile' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(272,37): error TS2339: Property 'shipping_address' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(273,37): error TS2339: Property 'shipping_address' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(275,36): error TS2339: Property 'shipping_address' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(276,36): error TS2339: Property 'shipping_address' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(277,36): error TS2339: Property 'shipping_address' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(279,37): error TS2339: Property 'shipping_address' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(284,50): error TS2339: Property 'id' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(300,57): error TS2339: Property 'id' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(302,58): error TS2339: Property 'status' does not exist on type 'never'.
+src/pages/admin/Orders.tsx(304,50): error TS2339: Property 'status' does not exist on type 'never'.
+src/pages/admin/PreviewShop.tsx(7,3): error TS6133: 'FiSearch' is declared but its value is never read.
+src/services/newsletterService.ts(6,3): error TS6133: 'getDoc' is declared but its value is never read.
+src/services/newsletterService.ts(17,19): error TS7006: Parameter 'email' implicitly has an 'any' type.
+src/services/newsletterService.ts(60,41): error TS18046: 'error' is of type 'unknown'.
+src/services/newsletterService.ts(65,31): error TS7006: Parameter 'email' implicitly has an 'any' type.
+src/services/newsletterService.ts(65,38): error TS7006: Parameter 'token' implicitly has an 'any' type.
+src/services/newsletterService.ts(81,29): error TS7006: Parameter 'token' implicitly has an 'any' type.
+src/services/newsletterService.ts(103,41): error TS18046: 'error' is of type 'unknown'.
+src/services/newsletterService.ts(108,21): error TS7006: Parameter 'token' implicitly has an 'any' type.
+src/services/newsletterService.ts(126,41): error TS18046: 'error' is of type 'unknown'.

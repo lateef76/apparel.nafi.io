@@ -7,14 +7,15 @@ import {
   signInWithPopup,
   updateProfile,
 } from "firebase/auth";
-import { collection, doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
+import type { UserProfile } from "../../types/auth";
 
 // Constants
 export const AUTH_ROLES = {
   USER: "user",
   ADMIN: "admin",
-};
+} as const;
 
 export const AUTH_ERRORS = {
   INVALID_CREDENTIALS: "Invalid email or password",
@@ -22,7 +23,7 @@ export const AUTH_ERRORS = {
   GOOGLE_AUTH_FAILED: "Google authentication failed",
 };
 
-export function mapAuthError(error) {
+export const mapAuthError = (error: any): string => {
   const code = error?.code || "";
 
   switch (code) {
@@ -53,13 +54,13 @@ export function mapAuthError(error) {
 }
 
 // Helper functions
-export async function getProfile(userId) {
+export const getUserProfile = async (userId: string): Promise<UserProfile | null> => {
   try {
     const userDocRef = doc(db, "users", userId);
     const userDocSnap = await getDoc(userDocRef);
 
     if (userDocSnap.exists()) {
-      return userDocSnap.data();
+      return { id: userDocSnap.id, ...userDocSnap.data() } as UserProfile;
     }
     return null;
   } catch (err) {
@@ -68,7 +69,7 @@ export async function getProfile(userId) {
   }
 }
 
-export async function signUp(email, password, fullName) {
+export const signUpUser = async (email: string, password: string, fullName: string) => {
   try {
     const userCredential = await createUserWithEmailAndPassword(
       auth,
@@ -87,7 +88,7 @@ export async function signUp(email, password, fullName) {
       email: email,
       full_name: fullName,
       role: "user",
-      created_at: new Date().toISOString(),
+      created_at: serverTimestamp(),
     });
 
     return { data: userCredential, error: null };
@@ -96,7 +97,7 @@ export async function signUp(email, password, fullName) {
   }
 }
 
-export async function signIn(email, password) {
+export const signInUser = async (email: string, password: string) => {
   try {
     const userCredential = await signInWithEmailAndPassword(
       auth,
