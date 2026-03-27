@@ -15,7 +15,7 @@ import {
 
 // High-quality fashion images from Pexels (guaranteed to work)
 const heroImage =
-  "https://lh3.googleusercontent.com/p/AF1QipM4u8ngMJlvMbSo_9Jrtwi8l-LJZ9N5LIOlnoQn=s1360-w1360-h1020-rw";
+  "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536911/photo_2026-03-26_14-52-01_pjkoqc.jpg";
 
 export default function Login() {
   const [formData, setFormData] = useState({
@@ -144,7 +144,7 @@ export default function Login() {
                 Welcome Back
               </h2>
               <p className="text-gray-200 text-xs sm:text-sm leading-relaxed">
-                Sign in to continue your fashion journey with Treasure Ghana.
+                Sign in to continue your fashion journey with Sardius Couture.
                 Discover exclusive collections and personalized style
                 recommendations.
               </p>
@@ -161,7 +161,7 @@ export default function Login() {
             <div className="absolute top-0 left-6 md:left-8 flex items-center space-x-2">
               <img
                 src={logoNavbar}
-                alt="Treasure Ghana Logo"
+                alt="Sardius Couture Logo"
                 className="h-[200px] w-auto object-contain brightness-0 invert"
               />
             </div>
@@ -174,7 +174,7 @@ export default function Login() {
               <div className="md:hidden text-center mb-6 sm:mb-8 flex flex-col items-center">
                 <img
                   src={logoNavbar}
-                  alt="Treasure Ghana Logo"
+                  alt="Sardius Couture Logo"
                   className="h-[150px] w-auto object-contain drop-shadow-sm"
                 />
               </div>

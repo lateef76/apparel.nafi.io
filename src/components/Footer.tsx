@@ -10,9 +10,11 @@ import {
   FiInstagram,
   FiYoutube,
 } from "react-icons/fi";
+import { useSettings } from "../hooks/useSettings";
 
 
 export default function Footer() {
+  const { storeSettings } = useSettings();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -22,49 +24,56 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="flex flex-col items-start mt-2">
             <span className="text-2xl font-serif font-bold tracking-tight text-primary-500 mb-2">
-              Treasure Ghana
+              {storeSettings?.storeName || "Sardius Couture"}
             </span>
             <p className="text-sm text-primary-200/60 leading-relaxed mb-6">
-              Discover the perfect blend of modern fashion and timeless
-              elegance. Curated collections for the discerning individual.
+              {storeSettings?.footerDescription || "Discover the perfect blend of modern fashion and timeless elegance. Curated collections for the discerning individual."}
             </p>
             <div className="flex space-x-4 pt-2">
-              <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary-400/70 hover:text-primary-400 hover:scale-110 transition-all duration-300"
-                aria-label="Facebook"
-              >
-                <FiFacebook className="h-5 w-5" />
-              </a>
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary-400/70 hover:text-primary-400 hover:scale-110 transition-all duration-300"
-                aria-label="Instagram"
-              >
-                <FiInstagram className="h-5 w-5" />
-              </a>
-              <a
-                href="https://twitter.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary-400/70 hover:text-primary-400 hover:scale-110 transition-all duration-300"
-                aria-label="Twitter"
-              >
-                <FiTwitter className="h-5 w-5" />
-              </a>
-              <a
-                href="https://youtube.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary-400/70 hover:text-primary-400 hover:scale-110 transition-all duration-300"
-                aria-label="YouTube"
-              >
-                <FiYoutube className="h-5 w-5" />
-              </a>
+              {storeSettings?.facebookUrl && (
+                <a
+                  href={storeSettings.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary-400/70 hover:text-primary-400 hover:scale-110 transition-all duration-300"
+                  aria-label="Facebook"
+                >
+                  <FiFacebook className="h-5 w-5" />
+                </a>
+              )}
+              {storeSettings?.instagramUrl && (
+                <a
+                  href={storeSettings.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary-400/70 hover:text-primary-400 hover:scale-110 transition-all duration-300"
+                  aria-label="Instagram"
+                >
+                  <FiInstagram className="h-5 w-5" />
+                </a>
+              )}
+              {storeSettings?.twitterUrl && (
+                <a
+                  href={storeSettings.twitterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary-400/70 hover:text-primary-400 hover:scale-110 transition-all duration-300"
+                  aria-label="Twitter"
+                >
+                  <FiTwitter className="h-5 w-5" />
+                </a>
+              )}
+              {storeSettings?.youtubeUrl && (
+                <a
+                  href={storeSettings.youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary-400/70 hover:text-primary-400 hover:scale-110 transition-all duration-300"
+                  aria-label="YouTube"
+                >
+                  <FiYoutube className="h-5 w-5" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -159,13 +168,13 @@ export default function Footer() {
             {/* Email Contact */}
             <div className="flex items-center space-x-3 text-primary-200/60">
               <a
-                href="mailto:contact@treasureghana.com"
+                href={`mailto:${storeSettings?.supportEmail || "contact@sardiuscouture.com"}`}
                 className="hover:text-primary-400 transition-colors flex items-center gap-3 group"
               >
                 <div className="w-10 h-10 bg-primary-900/20 rounded-full flex items-center justify-center group-hover:bg-primary-900/40 transition-colors">
                   <FiMail className="text-primary-400 group-hover:text-primary-300 transition-colors" />
                 </div>
-                contact@treasureghana.com
+                {storeSettings?.supportEmail || "contact@sardiuscouture.com"}
               </a>
             </div>
 
@@ -175,10 +184,10 @@ export default function Footer() {
                 <FiPhone className="h-4 w-4 text-primary-400 shrink-0" />
               </div>
               <a
-                href="tel:+233123456789"
+                href={`tel:${storeSettings?.supportPhone?.replace(/\D/g, '') || "+233558737382"}`}
                 className="hover:text-primary-400 transition-colors"
               >
-                +233 (0) 123 456 789
+                {storeSettings?.supportPhone || "+233 (0) 558 737 382"}
               </a>
             </div>
 
@@ -187,7 +196,7 @@ export default function Footer() {
               <div className="w-10 h-10 bg-primary-900/20 rounded-full flex items-center justify-center">
                 <FiMapPin className="h-4 w-4 text-primary-400 shrink-0" />
               </div>
-              <span>Accra, Ghana</span>
+              <span>{storeSettings?.address || "Osu, Accra, Ghana"}</span>
             </div>
           </div>
         </div>
@@ -195,7 +204,7 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="border-t border-primary-900/20 mt-12 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center text-xs text-primary-400/50">
-            <p>© {currentYear} Treasure Ghana. All rights reserved.</p>
+            <p>© {currentYear} {storeSettings?.storeName || "Sardius Couture"}. All rights reserved.</p>
             <div className="flex space-x-6 mt-6 md:mt-0">
               <Link
                 to="/privacy"

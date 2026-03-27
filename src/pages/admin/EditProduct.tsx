@@ -14,9 +14,8 @@ export default function EditProduct() {
   const [error, setError] = useState("");
   const [formData, setFormData] = useState<any>({
     name: "",
-    price: "",
     old_price: "",
-    discount: "",
+    new_price: "",
     description: "",
     category: "",
     stock: "",
@@ -87,9 +86,8 @@ export default function EditProduct() {
       const data = docSnap.data();
       setFormData({
         name: data.name || "",
-        price: data.price?.toString() || data.new_price?.toString() || "",
         old_price: data.old_price?.toString() || "",
-        discount: data.discount?.toString() || "",
+        new_price: (data.new_price ?? data.price)?.toString() || "",
         description: data.description || "",
         category: data.category || "",
         stock: data.stock?.toString() || "",
@@ -173,8 +171,8 @@ export default function EditProduct() {
       return;
     }
 
-    const priceValue = parseFloat(formData.price);
-    if (isNaN(priceValue) || priceValue <= 0) {
+    const newPriceValue = parseFloat(formData.new_price);
+    if (isNaN(newPriceValue) || newPriceValue <= 0) {
       setError("Price must be a valid number greater than 0");
       setLoading(false);
       return;
@@ -208,9 +206,9 @@ export default function EditProduct() {
       const productRef = doc(db, "products", id as string);
       await updateDoc(productRef, {
         name: formData.name.trim(),
-        price: priceValue,
+        new_price: newPriceValue,
+        price: newPriceValue,
         old_price: formData.old_price ? parseFloat(formData.old_price) : null,
-        discount: formData.discount ? parseFloat(formData.discount) : null,
         description: formData.description.trim(),
         category: formData.category || null,
         stock: stockValue,
@@ -324,34 +322,50 @@ export default function EditProduct() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Price (GH₵) <span className="text-red-500">*</span>
+                  Original Price (GH₵)
                 </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    name="price"
-                    value={formData.price}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all bg-white"
-                    placeholder=""
-                    required
-                  />
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  name="old_price"
+                  value={formData.old_price}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all bg-white"
+                  placeholder=""
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Current Price (GH₵) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  name="new_price"
+                  value={formData.new_price}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all bg-white"
+                  placeholder=""
+                  required
+                />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Stock Quantity
                 </label>
-                  <input
-                    type="number"
-                    min="0"
-                    name="stock"
-                    value={formData.stock}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all bg-white"
-                    placeholder=""
-                  />
+                <input
+                  type="number"
+                  min="0"
+                  name="stock"
+                  value={formData.stock}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all bg-white"
+                  placeholder="0"
+                />
               </div>
 
               <div>
@@ -363,7 +377,7 @@ export default function EditProduct() {
                   value={sizesInput}
                   onChange={(e) => setSizesInput(e.target.value)}
                   className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all bg-white"
-                  placeholder="e.g. S, M, L"
+                  placeholder="e.g. S, M, L, XL, 42, 44"
                 />
               </div>
 
@@ -376,7 +390,7 @@ export default function EditProduct() {
                   value={colorsInput}
                   onChange={(e) => setColorsInput(e.target.value)}
                   className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all bg-white"
-                  placeholder="e.g. Red, Blue"
+                  placeholder="e.g. Red, Blue, Black"
                 />
               </div>
             </div>

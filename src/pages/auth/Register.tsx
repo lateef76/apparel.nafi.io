@@ -16,7 +16,7 @@ import {
 
 // High-quality fashion image
 const heroImage =
-  "https://lh3.googleusercontent.com/p/AF1QipM4u8ngMJlvMbSo_9Jrtwi8l-LJZ9N5LIOlnoQn=s1360-w1360-h1020-rw";
+  "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536913/photo_2026-03-26_14-51-54_c41tnw.jpg";
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -230,7 +230,7 @@ export default function Register() {
             <div className="absolute top-0 left-6 md:left-8 flex items-center space-x-2">
               <img
                 src={logoNavbar}
-                alt="Treasure Ghana Logo"
+                alt="Sardius Couture Logo"
                 className="h-[200px] w-auto object-contain brightness-0 invert"
               />
             </div>
@@ -243,7 +243,7 @@ export default function Register() {
               <div className="md:hidden text-center mb-6 sm:mb-8 flex flex-col items-center">
                 <img
                   src={logoNavbar}
-                  alt="Treasure Ghana Logo"
+                  alt="Sardius Couture Logo"
                   className="h-[150px] w-auto object-contain drop-shadow-sm"
                 />
               </div>

@@ -1,7 +1,7 @@
 // src/pages/Bestsellers.tsx
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, doc, getDoc } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import ProductCard from "../components/ProductCard";
 import { FiArrowLeft, FiStar } from "react-icons/fi";
@@ -12,24 +12,46 @@ export default function Bestsellers() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchBestsellers = async () => {
       try {
-        const snapshot = await getDocs(collection(db, "products"));
-        const data = snapshot.docs.map((doc) => ({
+        // Fetch all products
+        const productsSnap = await getDocs(collection(db, "products"));
+        const allProducts = productsSnap.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
         })) as Product[];
 
-        const featured = data.filter((p) => p.isFeatured);
-        const sorted = (featured.length > 0 ? featured : data).sort((a, b) => {
-          const ratingA = a.rating || 0;
-          const ratingB = b.rating || 0;
-          if (ratingA === ratingB) {
-            const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
-            const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
-            return timeB - timeA;
+        // Fetch last reset settings
+        const settingsSnap = await getDoc(doc(db, "store_settings", "bestsellers"));
+        const lastResetStr = settingsSnap.exists() ? settingsSnap.data()?.lastReset : null;
+        const lastResetDate = lastResetStr ? new Date(lastResetStr) : null;
+
+        // Fetch order_items to count units sold per product name
+        const itemsSnap = await getDocs(collection(db, "order_items"));
+        const soldMap: Record<string, number> = {};
+        itemsSnap.docs.forEach((docSnap) => {
+          const data = docSnap.data();
+          
+          // Check if item was created after reset
+          const itemDate = data.created_at ? new Date(data.created_at) : new Date(0);
+          if (lastResetDate && itemDate < lastResetDate) {
+            return;
           }
-          return ratingB - ratingA;
+
+          if (data.product_name) {
+            soldMap[data.product_name] =
+              (soldMap[data.product_name] || 0) + (data.quantity || 1);
+          }
+        });
+
+        // Sort products by units sold descending; fall back to newest if no sales
+        const sorted = [...allProducts].sort((a: any, b: any) => {
+          const soldA = soldMap[a.name] || 0;
+          const soldB = soldMap[b.name] || 0;
+          if (soldA !== soldB) return soldB - soldA;
+          const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+          const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+          return timeB - timeA;
         });
 
         setProducts(sorted.slice(0, 24));
@@ -40,7 +62,7 @@ export default function Bestsellers() {
       }
     };
 
-    fetchProducts();
+    fetchBestsellers();
   }, []);
 
   return (

@@ -8,8 +8,15 @@ import {
   FiSend,
   FiCheckCircle,
 } from "react-icons/fi";
+import {
+  FaInstagram,
+  FaFacebook,
+  FaSquareXTwitter,
+} from "react-icons/fa6";
+import { useSettings } from "../hooks/useSettings";
 
 export default function Contact() {
+  const { storeSettings } = useSettings();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -88,10 +95,10 @@ export default function Contact() {
                       Email
                     </h3>
                     <a
-                      href="mailto:support@modernstore.com"
+                      href={`mailto:${storeSettings?.supportEmail || "contact@sardiuscouture.com"}`}
                       className="text-primary-600 hover:text-primary-700 text-sm sm:text-base"
                     >
-                      support@modernstore.com
+                      {storeSettings?.supportEmail || "contact@sardiuscouture.com"}
                     </a>
                   </div>
                 </div>
@@ -106,10 +113,10 @@ export default function Contact() {
                       Phone
                     </h3>
                     <a
-                      href="tel:+1234567890"
+                      href={`tel:${storeSettings?.supportPhone?.replace(/\D/g, '') || "0558737382"}`}
                       className="text-primary-600 hover:text-primary-700 text-sm sm:text-base"
                     >
-                      +1 (234) 567-890
+                      {storeSettings?.supportPhone || "+233 (0) 558 737 382"}
                     </a>
                   </div>
                 </div>
@@ -123,12 +130,8 @@ export default function Contact() {
                     <h3 className="font-medium text-gray-900 mb-1 text-sm sm:text-base">
                       Address
                     </h3>
-                    <p className="text-gray-600 text-sm sm:text-base">
-                      123 Fashion Street
-                      <br />
-                      New York, NY 10001
-                      <br />
-                      United States
+                    <p className="text-gray-600 text-sm sm:text-base whitespace-pre-line">
+                      {storeSettings?.address || "Osu, Accra, Ghana"}
                     </p>
                   </div>
                 </div>
@@ -142,13 +145,9 @@ export default function Contact() {
                     <h3 className="font-medium text-gray-900 mb-1 text-sm sm:text-base">
                       Business Hours
                     </h3>
-                    <p className="text-gray-600 text-sm sm:text-base">
-                      Monday - Friday: 9:00 AM - 6:00 PM
-                      <br />
-                      Saturday: 10:00 AM - 4:00 PM
-                      <br />
-                      Sunday: Closed
-                    </p>
+                    <div className="text-gray-600 text-sm sm:text-base whitespace-pre-line">
+                      {storeSettings?.storeHours || "Monday - Saturday: 9:00 AM - 8:00 PM\nSunday: Closed"}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -162,16 +161,37 @@ export default function Contact() {
               <p className="text-gray-600 text-sm sm:text-base mb-4">
                 Stay connected for updates, promotions, and more!
               </p>
-              <div className="flex gap-3">
-                {["Facebook", "Instagram", "Twitter"].map((social) => (
+              <div className="flex gap-4">
+                {storeSettings?.facebookUrl && (
                   <a
-                    key={social}
-                    href="#"
-                    className="w-10 h-10 bg-white rounded-full flex items-center justify-center hover:bg-primary-100 transition-colors text-sm font-medium text-gray-700"
+                    href={storeSettings.facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-12 h-12 bg-white rounded-full flex items-center justify-center hover:bg-primary-100 transition-all text-[#1877F2] shadow-sm"
                   >
-                    {social[0]}
+                    <FaFacebook className="w-6 h-6" />
                   </a>
-                ))}
+                )}
+                {storeSettings?.instagramUrl && (
+                  <a
+                    href={storeSettings.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-12 h-12 bg-white rounded-full flex items-center justify-center hover:bg-primary-100 transition-all text-[#E4405F] shadow-sm"
+                  >
+                    <FaInstagram className="w-6 h-6" />
+                  </a>
+                )}
+                {storeSettings?.twitterUrl && (
+                  <a
+                    href={storeSettings.twitterUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-12 h-12 bg-white rounded-full flex items-center justify-center hover:bg-primary-100 transition-all text-black shadow-sm"
+                  >
+                    <FaSquareXTwitter className="w-6 h-6" />
+                  </a>
+                )}
               </div>
             </div>
           </div>

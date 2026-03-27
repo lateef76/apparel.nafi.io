@@ -5,6 +5,7 @@ import {
   query,
   getDocs,
   updateDoc,
+  deleteDoc,
   doc,
   getDoc,
   where,
@@ -12,6 +13,7 @@ import {
 import { db } from "../../lib/firebase";
 import {
   FiEye,
+  FiTrash2,
 } from "react-icons/fi";
 import Modal from "../../components/common/Modal";
 import {
@@ -108,6 +110,31 @@ export default function AdminOrders() {
         showCancel: false,
       });
     }
+  }
+
+  async function handleDeleteOrder(orderId: string, orderNumber: string) {
+    setModalConfig({
+      isOpen: true,
+      title: "Delete Order?",
+      message: `Are you sure you want to permanently delete order #${orderNumber}? This action cannot be undone.`,
+      type: "danger",
+      showCancel: true,
+      onConfirm: async () => {
+        try {
+          await deleteDoc(doc(db, "orders", orderId));
+          setOrders((prev) => prev.filter((o) => o.id !== orderId));
+        } catch (error: any) {
+          console.error("Error deleting order:", error);
+          setModalConfig({
+            isOpen: true,
+            title: "Delete Error",
+            message: "Failed to delete order. Please try again.",
+            type: "danger",
+            showCancel: false,
+          });
+        }
+      },
+    });
   }
 
   const filteredOrders = orders.filter(
@@ -222,6 +249,13 @@ export default function AdminOrders() {
                   >
                     <FiEye className="h-5 w-5" />
                   </button>
+                  <button
+                    onClick={() => handleDeleteOrder(order.id, order.order_number)}
+                    className="w-10 h-10 flex items-center justify-center bg-red-50 text-red-500 rounded-lg hover:bg-red-100 hover:text-red-600 transition-all shadow-md active:scale-95"
+                    title={`Delete Order #${order.order_number}`}
+                  >
+                    <FiTrash2 className="h-5 w-5" />
+                  </button>
                 </div>
               </div>
             </article>
@@ -285,16 +319,25 @@ export default function AdminOrders() {
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <button
-                      onClick={() => {
-                        setSelectedOrder(order);
-                        setShowModal(true);
-                      }}
-                      className="w-9 h-9 flex items-center justify-center bg-primary-500 text-primary-900 rounded-lg hover:bg-primary-600 transition-all shadow-sm active:scale-95 ml-auto"
-                      title="Manage Order"
-                    >
-                      <FiEye className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        onClick={() => {
+                          setSelectedOrder(order);
+                          setShowModal(true);
+                        }}
+                        className="w-9 h-9 flex items-center justify-center bg-primary-500 text-primary-900 rounded-lg hover:bg-primary-600 transition-all shadow-sm active:scale-95"
+                        title="Manage Order"
+                      >
+                        <FiEye className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteOrder(order.id, order.order_number)}
+                        className="w-9 h-9 flex items-center justify-center bg-red-50 text-red-500 rounded-lg hover:bg-red-100 hover:text-red-600 transition-all shadow-sm active:scale-95"
+                        title="Delete Order"
+                      >
+                        <FiTrash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

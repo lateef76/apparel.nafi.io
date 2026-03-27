@@ -19,9 +19,11 @@ import {
   FiHeart,
 } from "react-icons/fi";
 import { FaUserShield } from "react-icons/fa";
+import { useSettings } from "../hooks/useSettings";
 import logoNavbar from "../assets/logo_navbar.png";
 
 export default function Navbar() {
+  const { storeSettings } = useSettings();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const { profile, signOut, isAdmin } = useAuth();
@@ -63,9 +65,9 @@ export default function Navbar() {
               onClick={closeMenu}
             >
               <img
-                src={logoNavbar}
-                alt="Treasure Ghana"
-                className="h-[200px] w-auto object-contain drop-shadow-sm transition-all duration-300 group-hover:scale-105 group-hover:drop-shadow-md"
+                src={storeSettings?.logoUrl || logoNavbar}
+                alt={storeSettings?.storeName || "Sardius Couture"}
+                className="h-11 lg:h-13 w-auto object-contain drop-shadow-sm transition-all duration-300 group-hover:scale-105 group-hover:drop-shadow-md"
               />
             </Link>
 
@@ -84,8 +86,8 @@ export default function Navbar() {
 
             {/* Mobile/Tablet Action Icons & Menu Button - Hidden on Desktop */}
             <div className="flex lg:hidden items-center space-x-2">
-              <NavLink 
-                to="/cart" 
+              <NavLink
+                to="/cart"
                 className="p-2 text-gray-600 hover:text-primary-700 relative group"
                 onClick={closeMenu}
               >
@@ -97,8 +99,8 @@ export default function Navbar() {
                 )}
               </NavLink>
 
-              <NavLink 
-                to="/wishlist" 
+              <NavLink
+                to="/wishlist"
                 className="p-2 text-gray-600 hover:text-primary-700 relative group"
                 onClick={closeMenu}
               >
@@ -190,7 +192,7 @@ export default function Navbar() {
                     )}
 
                     <div className="pt-4 mt-4 border-t border-gray-100 space-y-2">
-                       <Link
+                      <Link
                         to="/account"
                         className="text-gray-800 hover:text-primary-700 px-4 py-3 flex items-center space-x-3 rounded-lg hover:bg-primary-50 transition-all font-semibold"
                         onClick={closeMenu}
@@ -302,7 +304,15 @@ export default function Navbar() {
 }
 
 // Desktop Navigation Links
-function NavLinks({ isAdmin, cartCount, isLoggedIn }: { isAdmin: boolean; cartCount: number; isLoggedIn: boolean }) {
+function NavLinks({
+  isAdmin,
+  cartCount,
+  isLoggedIn,
+}: {
+  isAdmin: boolean;
+  cartCount: number;
+  isLoggedIn: boolean;
+}) {
   const { wishlistCount } = useWishlist();
   const linkBase =
     "flex items-center space-x-1 transition-all duration-300 text-sm font-semibold relative group";
@@ -329,7 +339,7 @@ function NavLinks({ isAdmin, cartCount, isLoggedIn }: { isAdmin: boolean; cartCo
           <FiInfo className="h-4 w-4 transition-transform group-hover:scale-110" />
           <span>About</span>
           <span
-            className={`${linkUnderline} ${'group-hover:w-full w-0'}`}
+            className={`${linkUnderline} ${"group-hover:w-full w-0"}`}
           ></span>
         </NavLink>
       )}
@@ -340,12 +350,13 @@ function NavLinks({ isAdmin, cartCount, isLoggedIn }: { isAdmin: boolean; cartCo
         <span className={`${linkUnderline} ${"group-hover:w-full w-0"}`}></span>
       </NavLink>
 
-
       {isLoggedIn && (
         <NavLink to="/search" className={navClass}>
           <FiSearch className="h-4 w-4 transition-transform group-hover:scale-110" />
           <span>Search</span>
-          <span className={`${linkUnderline} ${"group-hover:w-full w-0"}`}></span>
+          <span
+            className={`${linkUnderline} ${"group-hover:w-full w-0"}`}
+          ></span>
         </NavLink>
       )}
 
@@ -364,7 +375,9 @@ function NavLinks({ isAdmin, cartCount, isLoggedIn }: { isAdmin: boolean; cartCo
         <NavLink to="/wishlist" className={navClass}>
           <FiHeart className="h-4 w-4 transition-transform group-hover:scale-110" />
           <span>Favourites</span>
-          <span className={`${linkUnderline} ${"group-hover:w-full w-0"}`}></span>
+          <span
+            className={`${linkUnderline} ${"group-hover:w-full w-0"}`}
+          ></span>
           {wishlistCount > 0 && (
             <span className="absolute -top-3 -right-3 bg-gradient-to-r from-primary-700 to-primary-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center animate-bounce shadow-lg">
               {wishlistCount}
@@ -377,7 +390,9 @@ function NavLinks({ isAdmin, cartCount, isLoggedIn }: { isAdmin: boolean; cartCo
         <NavLink to="/orders" className={navClass}>
           <FiPackage className="h-4 w-4 transition-transform group-hover:scale-110" />
           <span>Orders</span>
-          <span className={`${linkUnderline} ${"group-hover:w-full w-0"}`}></span>
+          <span
+            className={`${linkUnderline} ${"group-hover:w-full w-0"}`}
+          ></span>
         </NavLink>
       )}
 
@@ -395,7 +410,13 @@ function NavLinks({ isAdmin, cartCount, isLoggedIn }: { isAdmin: boolean; cartCo
 }
 
 // Desktop Auth Buttons
-function AuthButtons({ profile, onLogoutClick }: { profile: any; onLogoutClick: () => void }) {
+function AuthButtons({
+  profile,
+  onLogoutClick,
+}: {
+  profile: any;
+  onLogoutClick: () => void;
+}) {
   if (profile) {
     return (
       <div className="flex items-center space-x-4 ml-8 pl-8 border-l border-primary-200">

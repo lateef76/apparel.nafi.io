@@ -15,7 +15,7 @@ import {
 
 // High-quality fashion image
 const heroImage =
-  "https://lh3.googleusercontent.com/p/AF1QipM4u8ngMJlvMbSo_9Jrtwi8l-LJZ9N5LIOlnoQn=s1360-w1360-h1020-rw";
+  "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536188/SaveClip.App_481015168_18147451525367573_2038958656313325957_n_kchgck.webp";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -116,7 +116,7 @@ export default function ForgotPassword() {
             <div className="absolute top-0 left-6 md:left-8 flex items-center space-x-2">
               <img
                 src={logoNavbar}
-                alt="Treasure Ghana Logo"
+                alt="Sardius Couture Logo"
                 className="h-[200px] w-auto object-contain brightness-0 invert"
               />
             </div>
@@ -140,7 +140,7 @@ export default function ForgotPassword() {
               <div className="md:hidden text-center mb-6 sm:mb-8 flex flex-col items-center">
                 <img
                   src={logoNavbar}
-                  alt="Treasure Ghana Logo"
+                  alt="Sardius Couture Logo"
                   className="h-[150px] w-auto object-contain drop-shadow-sm"
                 />
               </div>

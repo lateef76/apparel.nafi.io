@@ -12,27 +12,36 @@ export default function AdminUsers() {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const [usersSnapshot, ordersSnapshot] = await Promise.all([
+        const [usersSnapshot, ordersSnapshot, orderItemsSnapshot] = await Promise.all([
           getDocs(collection(db, "users")),
-          getDocs(collection(db, "orders"))
+          getDocs(collection(db, "orders")),
+          getDocs(collection(db, "order_items"))
         ]);
 
-        const orderCounts: Record<string, number> = {};
+        const itemsPerOrder: Record<string, number> = {};
+        orderItemsSnapshot.docs.forEach((docSnap) => {
+          const item = docSnap.data();
+          if (item.order_id) {
+            itemsPerOrder[item.order_id] = (itemsPerOrder[item.order_id] || 0) + (item.quantity || 1);
+          }
+        });
+
+        const productsBought: Record<string, number> = {};
         const totalSpent: Record<string, number> = {};
-        ordersSnapshot.docs.forEach((doc) => {
-          const order = doc.data();
+        ordersSnapshot.docs.forEach((docSnap) => {
+          const order = docSnap.data();
           // Count order only if it belongs to a user and has been delivered
           if (order.user_id && order.status === "delivered") {
-            orderCounts[order.user_id] = (orderCounts[order.user_id] || 0) + 1;
+            productsBought[order.user_id] = (productsBought[order.user_id] || 0) + (itemsPerOrder[docSnap.id] || 0);
             totalSpent[order.user_id] = (totalSpent[order.user_id] || 0) + (order.total_amount || order.amount || 0);
           }
         });
 
-        const data = usersSnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-          ordersCount: orderCounts[doc.id] || 0,
-          totalSpent: totalSpent[doc.id] || 0,
+        const data = usersSnapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...docSnap.data(),
+          productsBought: productsBought[docSnap.id] || 0,
+          totalSpent: totalSpent[docSnap.id] || 0,
         }));
         
         // Sort users from highest spent to lowest
@@ -99,7 +108,7 @@ export default function AdminUsers() {
                   <th className="text-left px-4 py-3 font-semibold">Name</th>
                   <th className="text-left px-4 py-3 font-semibold">Phone</th>
                   <th className="text-left px-4 py-3 font-semibold">Email</th>
-                  <th className="text-center px-4 py-3 font-semibold">Total Orders</th>
+                  <th className="text-center px-4 py-3 font-semibold">Products Bought</th>
                   <th className="text-right px-4 py-3 font-semibold">Total Spent</th>
                 </tr>
               </thead>
@@ -123,9 +132,9 @@ export default function AdminUsers() {
                     </td>
                     <td className="px-4 py-3 text-gray-700">{user.email}</td>
                     <td className="px-4 py-3 text-center">
-                      {user.ordersCount > 0 ? (
+                      {user.productsBought > 0 ? (
                         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 min-w-[1.5rem] justify-center">
-                          {user.ordersCount}
+                          {user.productsBought}
                         </span>
                       ) : null}
                     </td>

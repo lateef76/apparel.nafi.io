@@ -13,8 +13,11 @@ import {
   FaFacebook,
   FaSquareXTwitter,
 } from "react-icons/fa6";
+import { useSettings } from "../hooks/useSettings";
 
 export default function About() {
+  const { storeSettings, homeSettings } = useSettings();
+  
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Section */}
@@ -28,7 +31,7 @@ export default function About() {
             Ghana's No.1 Original Store
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-7xl font-serif font-black mb-6 leading-tight">
-            About Treasure <span className="text-primary-100">Ghana</span>
+            About {storeSettings?.storeName || "Sardius Couture"}
           </h1>
         </div>
       </div>
@@ -37,7 +40,7 @@ export default function About() {
       <div className="bg-primary-50 border-y border-primary-100 py-6">
         <div className="max-w-7xl mx-auto px-4 flex flex-wrap justify-center items-center gap-6 sm:gap-12">
           <a
-            href="https://wa.me/447951557569"
+            href={storeSettings?.whatsappNumber ? `https://wa.me/${storeSettings.whatsappNumber.replace(/\D/g, '')}` : "https://wa.me/447951557569"}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center space-x-2 text-gray-700 hover:text-[#25D366] transition-colors group"
@@ -46,7 +49,7 @@ export default function About() {
             <span className="font-bold text-sm hidden sm:inline">WhatsApp</span>
           </a>
           <a
-            href="https://instagram.com/treasure_ghana"
+            href={storeSettings?.instagramUrl || "https://instagram.com/sardius_couture"}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center space-x-2 text-gray-700 hover:text-[#E4405F] transition-colors group"
@@ -57,14 +60,14 @@ export default function About() {
             </span>
           </a>
           <a
-            href="#"
+            href={storeSettings?.facebookUrl || "#"}
             className="flex items-center space-x-2 text-gray-700 hover:text-[#1877F2] transition-colors group"
           >
             <FaFacebook className="w-8 h-8 group-hover:scale-110 transition-transform" />
             <span className="font-bold text-sm hidden sm:inline">Facebook</span>
           </a>
           <a
-            href="#"
+            href={storeSettings?.twitterUrl || "#"}
             className="flex items-center space-x-2 text-gray-700 hover:text-black transition-colors group"
           >
             <FaSquareXTwitter className="w-8 h-8 group-hover:scale-110 transition-transform" />
@@ -114,11 +117,39 @@ export default function About() {
             </h2>
             <div className="space-y-6 text-gray-700 text-lg sm:text-xl leading-relaxed italic">
               <p>
-                At Treasure Ghana, we believe that enduring style is found in simplicity and genuine authenticity. Every piece we curate is thoughtfully chosen to become a timeless staple in your wardrobe, designed to transcend fleeting trends and seasonal shifts.
+                {homeSettings?.story_text || "At Sardius Couture, we believe that enduring style is found in simplicity and genuine authenticity. Every piece we curate is thoughtfully chosen to become a timeless staple in your wardrobe, designed to transcend fleeting trends and seasonal shifts."}
               </p>
               <p className="not-italic font-medium text-gray-900">
-                We are deeply committed to ethical standards and genuine sourcing, ensuring that every item reflects our dedication to excellence and care. Founded on the principle that premium fashion should be accessible to every woman, we never compromise on the quality that defines our heritage.
+                {homeSettings?.story_secondary_text || "We are deeply committed to ethical standards and genuine sourcing, ensuring that every item reflects our dedication to excellence and care. Founded on the principle that premium fashion should be accessible to every woman, we never compromise on the quality that defines our heritage."}
               </p>
+            </div>
+
+            {/* Stats Row */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12 pt-12 border-t border-primary-200/30">
+              <div className="text-center">
+                <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-2">
+                  {homeSettings?.stats?.customers || "500+"}
+                </p>
+                <p className="text-xs sm:text-sm text-gray-600 uppercase tracking-widest font-semibold">
+                  Happy Customers
+                </p>
+              </div>
+              <div className="text-center">
+                <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-2">
+                  {homeSettings?.stats?.products_sold || "1000+"}
+                </p>
+                <p className="text-xs sm:text-sm text-gray-600 uppercase tracking-widest font-semibold">
+                  Products Sold
+                </p>
+              </div>
+              <div className="text-center">
+                <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-2">
+                  {homeSettings?.stats?.rating || "4.9★"}
+                </p>
+                <p className="text-xs sm:text-sm text-gray-600 uppercase tracking-widest font-semibold">
+                  Average Rating
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -137,8 +168,7 @@ export default function About() {
                 Exchange Policy
               </h3>
               <p className="text-gray-600 leading-relaxed">
-                Hassle free exchanges within 24 hours your satisfaction always
-                comes first in everything we do.
+                {storeSettings?.exchangePolicy || "Hassle free exchanges within 24 hours your satisfaction always comes first in everything we do."}
               </p>
             </div>
 
@@ -163,8 +193,7 @@ export default function About() {
                 Convenience
               </h3>
               <p className="text-gray-600 leading-relaxed">
-                Open Monday to Saturday, 9 AM to 8 PM. Easy access via Uber,
-                Bolt, or professional delivery to your doorstep.
+                {storeSettings?.storeHours || "Open Monday to Saturday, 9 AM to 8 PM. Easy access via Uber, Bolt, or professional delivery to your doorstep."}
               </p>
             </div>
           </div>
@@ -176,11 +205,11 @@ export default function About() {
             <FiMapPin className="w-64 h-64" />
           </div>
           <div className="relative z-10 max-w-4xl mx-auto">
-            <h2 className="text-3xl sm:text-5xl font-serif font-black mb-8 leading-tight">
+            <h2 className="text-3xl sm:text-5xl font-serif font-black mb-8 leading-tight text-white">
               Visit Us Today in Osu
             </h2>
-            <p className="text-xl sm:text-2xl opacity-90 mb-12 font-medium">
-              Search “Treasure Ghana” on Google Maps conveniently located near
+            <p className="text-xl sm:text-2xl opacity-90 mb-12 font-medium text-white">
+              Search “{storeSettings?.storeName || "Sardius Couture"}” on Google Maps conveniently located near
               Trust Mother & Child Hospital / VRA Clinic.
             </p>
 
@@ -191,16 +220,10 @@ export default function About() {
                   Call Us
                 </p>
                 <a
-                  href="tel:0558737382"
+                  href={`tel:${storeSettings?.supportPhone?.replace(/\D/g, '') || "0558737382"}`}
                   className="text-lg font-black hover:text-primary-100"
                 >
-                  055 873 7382
-                </a>
-                <a
-                  href="tel:0593727315"
-                  className="text-lg font-black hover:text-primary-100"
-                >
-                  059 372 7315
+                  {storeSettings?.supportPhone || "055 873 7382"}
                 </a>
               </div>
               <div className="flex flex-col items-center p-6 bg-white/10 rounded-2xl backdrop-blur-sm">
@@ -209,12 +232,12 @@ export default function About() {
                   WhatsApp Hub
                 </p>
                 <a
-                  href="https://wa.me/447951557569"
+                  href={storeSettings?.whatsappNumber ? `https://wa.me/${storeSettings.whatsappNumber.replace(/\D/g, '')}` : "https://wa.me/447951557569"}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-lg font-black hover:text-primary-100"
                 >
-                  +44 7951 557569
+                  {storeSettings?.whatsappNumber || "+44 7951 557569"}
                 </a>
               </div>
               <div className="flex flex-col items-center p-6 bg-white/10 rounded-2xl backdrop-blur-sm sm:col-span-2 lg:col-span-1">
@@ -222,10 +245,9 @@ export default function About() {
                 <p className="text-sm font-bold uppercase tracking-wider mb-2">
                   Store Hours
                 </p>
-                <p className="text-lg font-black">Mon to Sat: 9 AM to 8 PM</p>
-                <p className="text-xs font-bold text-primary-300">
-                  Sunday: Closed
-                </p>
+                <div className="text-lg font-black whitespace-pre-line">
+                  {storeSettings?.storeHours || "Mon to Sat: 9 AM to 8 PM"}
+                </div>
               </div>
             </div>
 
@@ -237,7 +259,7 @@ export default function About() {
                 Shop Our Collection
               </Link>
               <a
-                href="https://instagram.com/treasure_ghana"
+                href={storeSettings?.instagramUrl || "https://instagram.com/sardius_couture"}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-10 py-5 bg-primary-700 text-white rounded-2xl hover:bg-primary-600 transition-all font-bold text-lg border-2 border-white/20 shadow-xl hover:scale-105 active:scale-95 flex items-center justify-center space-x-2"

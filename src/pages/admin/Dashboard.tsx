@@ -1,7 +1,7 @@
 // src/pages/admin/Dashboard.jsx
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { collection, query, orderBy, limit, getDocs, doc, getDoc } from "firebase/firestore";
+import { collection, getDocs, doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "../../lib/firebase";
 import StatsCard from "../../components/admin/StatsCard";
 import {
@@ -15,7 +15,9 @@ import {
   FiArrowUp,
   FiArrowDown,
   FiX,
+  FiRefreshCcw,
 } from "react-icons/fi";
+import Modal from "../../components/common/Modal";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
@@ -31,11 +33,15 @@ export default function AdminDashboard() {
   const [newCustomers, setNewCustomers] = useState<any[]>([]);
   const [salesComparison, setSalesComparison] = useState({ thisMonth: 0, lastMonth: 0 });
   const [monthlyRevenue, setMonthlyRevenue] = useState<any[]>([]);
+  const [availableRevenue, setAvailableRevenue] = useState(0);
+  const [currentRevenue, setCurrentRevenue] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showWelcome, setShowWelcome] = useState(() => {
     return !sessionStorage.getItem("admin_welcome_dismissed");
   });
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [hasTopProductsReset, setHasTopProductsReset] = useState(false);
 
   useEffect(() => {
     fetchDashboardData();
@@ -52,6 +58,59 @@ export default function AdminDashboard() {
   const handleDismissWelcome = () => {
     setShowWelcome(false);
     sessionStorage.setItem("admin_welcome_dismissed", "true");
+  };
+
+  const parseDate = (dateField: any): Date => {
+    if (!dateField) return new Date();
+    if (dateField.toDate) return dateField.toDate();
+    if (dateField instanceof Date) return dateField;
+    const d = new Date(dateField);
+    return isNaN(d.getTime()) ? new Date() : d;
+  };
+
+  const fetchTopProductsOnly = async () => {
+    try {
+      // Get last reset settings (publicly readable so Bestsellers page can use it too)
+      const settingsSnap = await getDoc(doc(db, "store_settings", "bestsellers"));
+      const lastResetStr = settingsSnap.exists() ? settingsSnap.data()?.lastReset : null;
+      const lastResetDate = lastResetStr ? new Date(lastResetStr) : null;
+      setHasTopProductsReset(!!lastResetDate);
+
+      // Get top products by quantity sold
+      const orderItemsSnapshot = await getDocs(collection(db, "order_items"));
+      const itemsByProduct: Record<string, any> = {};
+      const itemsByProductRevenue: Record<string, any> = {};
+      orderItemsSnapshot.docs.forEach((docSnap) => {
+        const data = docSnap.data();
+        
+        // If a reset occurred, ignore items sold before the reset date
+        const itemDate = data.created_at ? new Date(data.created_at) : new Date(0);
+        if (lastResetDate && itemDate < lastResetDate) {
+          return;
+        }
+
+        if (data.product_name) {
+          itemsByProduct[data.product_name] =
+            (itemsByProduct[data.product_name] || 0) + (data.quantity || 0);
+          itemsByProductRevenue[data.product_name] =
+            (itemsByProductRevenue[data.product_name] || 0) +
+            ((data.price || 0) * (data.quantity || 0));
+        }
+      });
+
+      const topProductsList = Object.entries(itemsByProduct)
+        .map(([name, quantity]) => ({
+          product_name: name,
+          quantity,
+          revenue: itemsByProductRevenue[name] || 0,
+        }))
+        .sort((a, b) => b.quantity - a.quantity)
+        .slice(0, 5);
+
+      setTopProducts(topProductsList);
+    } catch (err) {
+      console.error("Failed to fetch top products:", err);
+    }
   };
 
   async function fetchDashboardData() {
@@ -75,14 +134,9 @@ export default function AdminDashboard() {
       }));
       const users = allUsers.length;
 
-      // Get orders data
-      const ordersQ = query(
-        collection(db, "orders"),
-        orderBy("created_at", "desc"),
-        limit(100),
-      );
-      const ordersSnapshot = await getDocs(ordersQ);
-      const orders = ordersSnapshot.docs.map((doc) => ({
+      // Get all orders for accurate total stats
+      const allOrdersSnapshot = await getDocs(collection(db, "orders"));
+      const orders = allOrdersSnapshot.docs.map((doc) => ({
         id: doc.id,
         ...(doc.data() as any),
       }));
@@ -92,13 +146,22 @@ export default function AdminDashboard() {
       const pendingOrders =
         orders?.filter((o) => o.status === "pending").length || 0;
       const totalRevenue =
-        orders?.reduce((sum, order) => sum + (order.total_amount || 0), 0) || 0;
+        orders?.reduce((sum, order) => sum + Number(order.total_amount || 0), 0) || 0;
 
-      // Get low stock products (stock < 10)
+      // Available balance = all orders except cancelled
+      const availableBalance = orders
+        .filter((o) => o.status !== "cancelled")
+        .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+
+      // Current balance = only delivered orders
+      const currentBalance = orders
+        .filter((o) => o.status === "delivered")
+        .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+
+      // Get low stock products (stock <= 5)
       const lowStockProducts = allProducts
-        .filter((p) => p.stock && p.stock < 10 && p.stock > 0)
-        .sort((a, b) => (a.stock || 0) - (b.stock || 0))
-        .slice(0, 5);
+        .filter((p) => typeof p.stock === "number" && p.stock <= 5 && p.stock >= 0)
+        .sort((a, b) => (a.stock || 0) - (b.stock || 0));
 
       // Format recent orders with customer names
       const formattedOrders = [];
@@ -120,14 +183,9 @@ export default function AdminDashboard() {
           id: order.id,
           order_number: order.order_number,
           customer: customer,
-          amount: order.total_amount,
+          amount: Number(order.total_amount || 0),
           status: order.status,
-          date: (order.created_at?.toDate
-            ? new Date(order.created_at.toDate())
-            : order.created_at
-            ? new Date(order.created_at)
-            : new Date()
-          ).toLocaleDateString("en-US", {
+          date: parseDate(order.created_at).toLocaleDateString("en-US", {
             year: "numeric",
             month: "short",
             day: "numeric",
@@ -135,29 +193,8 @@ export default function AdminDashboard() {
         });
       }
 
-      // Get top products by quantity sold
-      const orderItemsSnapshot = await getDocs(collection(db, "order_items"));
-      const itemsByProduct: Record<string, any> = {};
-      const itemsByProductRevenue: Record<string, any> = {};
-      orderItemsSnapshot.docs.forEach((doc) => {
-        const data = doc.data();
-        if (data.product_name) {
-          itemsByProduct[data.product_name] =
-            (itemsByProduct[data.product_name] || 0) + (data.quantity || 0);
-          itemsByProductRevenue[data.product_name] =
-            (itemsByProductRevenue[data.product_name] || 0) +
-            ((data.price || 0) * (data.quantity || 0));
-        }
-      });
-
-      const topProductsList = Object.entries(itemsByProduct)
-        .map(([name, quantity]) => ({
-          product_name: name,
-          quantity,
-          revenue: itemsByProductRevenue[name] || 0,
-        }))
-        .sort((a, b) => b.quantity - a.quantity)
-        .slice(0, 5);
+      // Fetch top products separately
+      await fetchTopProductsOnly();
 
       // Calculate sales comparison (this month vs last month)
       const now = new Date();
@@ -167,17 +204,17 @@ export default function AdminDashboard() {
 
       const thisMonthRevenue = orders
         .filter((o) => {
-          const orderDate = new Date(o.created_at);
+          const orderDate = parseDate(o.created_at);
           return orderDate >= thisMonthStart;
         })
-        .reduce((sum, order) => sum + (order.total_amount || 0), 0);
+        .reduce((sum, order) => sum + Number(order.total_amount || 0), 0);
 
       const lastMonthRevenue = orders
         .filter((o) => {
-          const orderDate = new Date(o.created_at);
+          const orderDate = parseDate(o.created_at);
           return orderDate >= lastMonthStart && orderDate <= lastMonthEnd;
         })
-        .reduce((sum, order) => sum + (order.total_amount || 0), 0);
+        .reduce((sum, order) => sum + Number(order.total_amount || 0), 0);
 
       // Calculate monthly revenue for last 6 months
       const monthlyData = [];
@@ -189,10 +226,10 @@ export default function AdminDashboard() {
 
         const monthRevenue = orders
           .filter((o) => {
-            const orderDate = new Date(o.created_at);
+            const orderDate = parseDate(o.created_at);
             return orderDate >= monthStart && orderDate <= monthEnd;
           })
-          .reduce((sum, order) => sum + (order.total_amount || 0), 0);
+          .reduce((sum, order) => sum + Number(order.total_amount || 0), 0);
 
         monthlyData.push({
           month: monthName,
@@ -200,15 +237,40 @@ export default function AdminDashboard() {
         });
       }
 
+      // Fetch order_items to calculate products bought per new customer
+      const orderItemsSnap = await getDocs(collection(db, "order_items"));
+      const itemsPerOrder: Record<string, number> = {};
+      orderItemsSnap.docs.forEach((docSnap) => {
+        const item = docSnap.data();
+        if (item.order_id) {
+          itemsPerOrder[item.order_id] = (itemsPerOrder[item.order_id] || 0) + (item.quantity || 1);
+        }
+      });
+
       // Get new customers (joined in last 30 days)
       const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
       const newCustomersList = allUsers
         .filter((u) => {
           if (u.created_at) {
-            const createdDate = new Date(u.created_at);
+            const createdDate = parseDate(u.created_at);
             return createdDate >= thirtyDaysAgo;
           }
           return false;
+        })
+        .map((u) => {
+          let totalSpent = 0;
+          let productsBought = 0;
+          orders.forEach((o) => {
+            if (o.user_id === u.id && o.status === "delivered") {
+              totalSpent += Number(o.total_amount || 0);
+              productsBought += (itemsPerOrder[o.id] || 0);
+            }
+          });
+          return {
+            ...u,
+            totalSpent,
+            productsBought
+          };
         })
         .slice(0, 5);
 
@@ -224,13 +286,14 @@ export default function AdminDashboard() {
       });
 
       setRecentOrders(formattedOrders);
-      setTopProducts(topProductsList);
       setNewCustomers(newCustomersList);
       setSalesComparison({
         thisMonth: thisMonthRevenue,
         lastMonth: lastMonthRevenue,
       });
       setMonthlyRevenue(monthlyData);
+      setAvailableRevenue(availableBalance);
+      setCurrentRevenue(currentBalance);
     } catch (err: any) {
       console.error("Error fetching dashboard data:", err);
       setError(err.message || "Failed to load dashboard data");
@@ -238,6 +301,20 @@ export default function AdminDashboard() {
       setLoading(false);
     }
   }
+
+  const handleResetTopProducts = async () => {
+    try {
+      // Clear legacy local storage just in case
+      localStorage.removeItem("topProductsHidden");
+      
+      await setDoc(doc(db, "store_settings", "bestsellers"), { 
+        lastReset: new Date().toISOString() 
+      });
+      fetchTopProductsOnly();
+    } catch (err) {
+      console.error("Failed to reset top products:", err);
+    }
+  };
 
   const getStatusBadge = (status: string) => {
     const statusClasses = {
@@ -305,12 +382,24 @@ export default function AdminDashboard() {
           >
             <FiX className="h-5 w-5" />
           </button>
-          <h1 className="text-xl sm:text-2xl md:text-4xl font-serif font-bold mb-2">
-            Dashboard
-          </h1>
-          <p className="text-xs sm:text-sm md:text-base text-primary-100">
-            Welcome back! Here's what's happening with your store today.
-          </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-xl sm:text-2xl md:text-4xl font-serif font-bold mb-2">
+                Dashboard
+              </h1>
+              <p className="text-xs sm:text-sm md:text-base text-primary-100">
+                Welcome back! Here's what's happening with your store today.
+              </p>
+            </div>
+            <button
+              onClick={fetchDashboardData}
+              disabled={loading}
+              className="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-xl backdrop-blur-md transition-all flex items-center justify-center gap-2 text-sm font-medium border border-white/20 self-start sm:self-center"
+            >
+              <FiTrendingUp className={`${loading ? 'animate-pulse' : ''}`} />
+              {loading ? "Updating..." : "Refresh Stats"}
+            </button>
+          </div>
         </div>
       )}
 
@@ -356,22 +445,61 @@ export default function AdminDashboard() {
           value={stats.lowStock}
           icon={FiAlertCircle}
           color="primary"
-          to="/admin/products?filter=low-stock"
+          to="/admin/low-stock"
         />
       </div>
 
       {/* Sales Comparison & Revenue Chart */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl p-6 shadow-md border border-gray-100">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900">This Month</h3>
-            <div className={`flex items-center gap-1 ${salesGrowth >= 0 ? "text-green-600" : "text-red-600"}`}>
-              {salesGrowth >= 0 ? <FiArrowUp size={18} /> : <FiArrowDown size={18} />}
-              <span className="font-semibold">{Math.abs(salesGrowth).toFixed(1)}%</span>
+        <div className="relative overflow-hidden bg-white rounded-2xl p-6 shadow-xl border border-gray-100 group transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+          <div className="absolute top-4 -right-4 p-8 opacity-[0.03] pointer-events-none group-hover:scale-105 transition-transform select-none">
+            <span className="text-[180px] font-black font-serif text-primary-900 leading-none tracking-tighter">GH₵</span>
+          </div>
+          
+          <div className="flex items-center justify-between mb-6">
+            <div className="space-y-1">
+              <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wider">This Month Performance</h3>
+              <div className="flex items-center gap-3">
+                <span className="text-2xl font-serif font-bold text-gray-900">Revenue</span>
+                <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${salesGrowth >= 0 ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"}`}>
+                  {salesGrowth >= 0 ? <FiArrowUp size={12} /> : <FiArrowDown size={12} />}
+                  <span>{Math.abs(salesGrowth).toFixed(1)}%</span>
+                </div>
+              </div>
             </div>
           </div>
-          <p className="text-3xl font-bold text-gray-900">GH₵ {salesComparison.thisMonth.toLocaleString()}</p>
-          <p className="text-sm text-gray-500 mt-2">vs last month: GH₵ {salesComparison.lastMonth.toLocaleString()}</p>
+
+          {/* Available Balance */}
+          <div className="mb-5">
+            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">Available Balance</p>
+            <p className="text-xs text-gray-400 mb-2">All orders excluding cancelled</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-medium text-primary-600">GH₵</span>
+              <p className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight leading-none">
+                {availableRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+          </div>
+
+          {/* Divider */}
+          <div className="border-t border-gray-100 my-4" />
+
+          {/* Current Balance */}
+          <div>
+            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">Current Balance</p>
+            <p className="text-xs text-gray-400 mb-2">Delivered orders only</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-medium text-green-600">GH₵</span>
+              <p className="text-3xl md:text-4xl font-black text-green-700 tracking-tight leading-none">
+                {currentRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 mt-5 pt-4 border-t border-gray-50 text-sm">
+            <span className="text-gray-400">Prev. month:</span>
+            <span className="font-semibold text-gray-600">GH₵ {salesComparison.lastMonth.toLocaleString()}</span>
+          </div>
         </div>
 
         <div className="bg-white rounded-xl p-6 shadow-md border border-gray-100">
@@ -387,9 +515,7 @@ export default function AdminDashboard() {
                   ></div>
                 </div>
                 <span className="w-24 text-sm font-semibold text-gray-900 text-right shrink-0">
-                  {data.revenue >= 1000 
-                    ? `GH₵ ${(data.revenue / 1000).toFixed(1)}k` 
-                    : `GH₵ ${data.revenue.toFixed(0)}`}
+                  GH₵ {data.revenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </span>
               </div>
             ))}
@@ -464,19 +590,28 @@ export default function AdminDashboard() {
                 Top Products
               </span>
             </span>
-            <Link
-              to="/admin/products"
-              className="text-xs md:text-sm text-primary-600 hover:text-primary-700 whitespace-nowrap"
-            >
-              View All →
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsResetModalOpen(true)}
+                className="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-all"
+                title="Reset Top Products"
+              >
+                <FiRefreshCcw className="h-3.5 w-3.5" />
+              </button>
+              <Link
+                to="/admin/products"
+                className="text-xs md:text-sm text-primary-600 hover:text-primary-700 whitespace-nowrap"
+              >
+                View All →
+              </Link>
+            </div>
           </h2>
 
           {topProducts.length === 0 ? (
             <div className="text-center py-6 md:py-8">
               <FiPackage className="h-8 w-8 md:h-12 md:w-12 text-gray-300 mx-auto mb-2" />
               <p className="text-sm md:text-base text-gray-500">
-                No sales data yet
+                {hasTopProductsReset ? "No sales since last reset" : "No sales data yet"}
               </p>
             </div>
           ) : (
@@ -515,21 +650,33 @@ export default function AdminDashboard() {
               <tr className="border-b border-gray-200">
                 <th className="text-left py-3 px-4 font-semibold text-gray-900">Name</th>
                 <th className="text-left py-3 px-4 font-semibold text-gray-900">Email</th>
-                <th className="text-left py-3 px-4 font-semibold text-gray-900">Joined</th>
+                <th className="text-center py-3 px-4 font-semibold text-gray-900 whitespace-nowrap">Products Bought</th>
+                <th className="text-right py-3 px-4 font-semibold text-gray-900 whitespace-nowrap">Total Spent</th>
+                <th className="text-right py-3 px-4 font-semibold text-gray-900">Joined</th>
               </tr>
             </thead>
             <tbody>
               {newCustomers.length > 0 ? newCustomers.map((customer, idx) => (
                 <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="py-3 px-4 font-medium text-gray-900">{customer.full_name}</td>
+                  <td className="py-3 px-4 font-medium text-gray-900">{customer.full_name || customer.displayName || "Unknown User"}</td>
                   <td className="py-3 px-4 text-gray-700">{customer.email}</td>
-                  <td className="py-3 px-4 text-gray-600">
-                    {customer.created_at ? new Date(customer.created_at).toLocaleDateString() : "N/A"}
+                  <td className="py-3 px-4 text-center">
+                    {customer.productsBought > 0 ? (
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 min-w-[1.5rem] justify-center">
+                        {customer.productsBought}
+                      </span>
+                    ) : "-"}
+                  </td>
+                  <td className="py-3 px-4 text-right text-gray-800 font-semibold whitespace-nowrap">
+                    {customer.totalSpent > 0 ? `GH₵ ${customer.totalSpent.toFixed(2)}` : "-"}
+                  </td>
+                  <td className="py-3 px-4 text-right text-gray-600">
+                    {customer.created_at ? parseDate(customer.created_at).toLocaleDateString() : "N/A"}
                   </td>
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={3} className="py-3 px-4 text-center text-gray-500">
+                  <td colSpan={5} className="py-3 px-4 text-center text-gray-500">
                     No new customers in the last 30 days
                   </td>
                 </tr>
@@ -550,13 +697,24 @@ export default function AdminDashboard() {
             </p>
           </div>
           <Link
-            to="/admin/products?filter=low-stock"
+            to="/admin/low-stock"
             className="text-sm bg-yellow-600 text-white px-3 py-1 rounded-lg hover:bg-yellow-700"
           >
             View
           </Link>
         </div>
       )}
+      {/* Reset Top Products Confirmation Modal */}
+      <Modal
+        isOpen={isResetModalOpen}
+        onClose={() => setIsResetModalOpen(false)}
+        onConfirm={handleResetTopProducts}
+        title="Reset Top Products?"
+        message="Are you sure you want to clear the Top Products list? This will only clear the display — your actual product and order data will not be affected."
+        type="warning"
+        confirmText="Yes, Clear"
+        cancelText="Cancel"
+      />
     </div>
   );
 }

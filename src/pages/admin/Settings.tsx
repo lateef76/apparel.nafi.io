@@ -9,11 +9,20 @@ export default function AdminSettings() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({
-    storeName: "Treasure Ghana",
-    supportEmail: "support@nafisapparel.me",
-    supportPhone: "+233 (0) 123 456 789",
-    address: "Accra, Ghana",
-    currency: "GHS",
+    storeName: "Sardius Couture",
+    supportEmail: "contact@sardiuscouture.com",
+    supportPhone: "+233 (0) 558 737 382",
+    address: "Osu, Accra, Ghana",
+    whatsappNumber: "+447951557569",
+    instagramUrl: "https://instagram.com/sardius_couture",
+    facebookUrl: "https://facebook.com/sardius_couture",
+    twitterUrl: "https://twitter.com/sardius_couture",
+    youtubeUrl: "https://youtube.com/sardius_couture",
+    storeHours: "Mon - Sat: 9 AM - 8 PM\nSunday: Closed",
+    exchangePolicy: "Hassle-free exchanges within 24 hours.",
+    footerDescription: "Discover the perfect blend of modern fashion and timeless elegance.",
+    logoUrl: "",
+    currency: "GH₵",
     taxRate: "0",
     freeShippingThreshold: "0",
     orderUpdatesEmail: true,
@@ -147,32 +156,49 @@ export default function AdminSettings() {
               />
             </div>
             <div>
-              <label className="text-sm text-gray-600">Currency</label>
+              <label className="text-sm text-gray-600">WhatsApp (intl format)</label>
               <input
-                name="currency"
-                value={form.currency}
+                name="whatsappNumber"
+                value={form.whatsappNumber}
                 onChange={handleChange}
                 className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
             <div>
-              <label className="text-sm text-gray-600">Tax Rate (%)</label>
+              <label className="text-sm text-gray-600">Instagram URL</label>
               <input
-                name="taxRate"
-                value={form.taxRate}
+                name="instagramUrl"
+                value={form.instagramUrl}
                 onChange={handleChange}
                 className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
             <div>
-              <label className="text-sm text-gray-600">
-                Free Delivery Threshold
-              </label>
+              <label className="text-sm text-gray-600">Facebook URL</label>
               <input
-                name="freeShippingThreshold"
-                value={form.freeShippingThreshold}
+                name="facebookUrl"
+                value={form.facebookUrl}
                 onChange={handleChange}
                 className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+              />
+            </div>
+            <div>
+              <label className="text-sm text-gray-600">Twitter URL</label>
+              <input
+                name="twitterUrl"
+                value={form.twitterUrl}
+                onChange={handleChange}
+                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="text-sm text-gray-600">Footer Description</label>
+              <textarea
+                name="footerDescription"
+                value={form.footerDescription}
+                onChange={(e: any) => setForm(f => ({ ...f, footerDescription: e.target.value }))}
+                className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                rows={2}
               />
             </div>
           </div>

@@ -49,7 +49,7 @@ export default function Modal({
     info: "ring-primary-100 bg-primary-50",
     danger: "ring-red-100 bg-red-50",
     success: "ring-green-100 bg-green-50",
-    warning: "ring-yellow-100 bg-yellow-50",
+    warning: "ring-primary-100 bg-primary-50",
   };
 
   return (
@@ -100,8 +100,8 @@ export default function Modal({
               onClose();
             }}
             className={`flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all active:scale-95 shadow-lg ${
-              type === "danger" 
-                ? "bg-red-600 text-white hover:bg-red-700 shadow-red-600/20" 
+              type === "danger"
+                ? "bg-red-600 text-white hover:bg-red-700 shadow-red-600/20"
                 : "bg-primary-500 text-primary-900 hover:bg-primary-600 shadow-primary-500/20"
             }`}
           >

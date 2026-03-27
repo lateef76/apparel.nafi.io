@@ -1,2 +1,0 @@
-src/components/ProductReviews.tsx(111,11): error TS2345: Argument of type 'string | null | undefined' is not assignable to parameter of type 'string | undefined'.
-  Type 'null' is not assignable to type 'string | undefined'.

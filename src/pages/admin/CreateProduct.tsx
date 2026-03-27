@@ -22,7 +22,6 @@ export default function CreateProduct() {
     name: "",
     old_price: "",
     new_price: "",
-    discount: "",
     description: "",
     category: "",
     stock: "",
@@ -164,19 +163,6 @@ export default function CreateProduct() {
       }
     }
 
-    const discountValue = formData.discount
-      ? parseFloat(formData.discount)
-      : null;
-
-    if (
-      discountValue !== null &&
-      (isNaN(discountValue) || discountValue < 0 || discountValue > 100)
-    ) {
-      setError("Please enter a valid discount percentage (0-100)");
-      setLoading(false);
-      return;
-    }
-
     const stockValue = formData.stock === "" ? 0 : parseInt(formData.stock);
     if (isNaN(stockValue) || stockValue < 0) {
       setError("Stock must be a valid number (0 or more)");
@@ -206,8 +192,7 @@ export default function CreateProduct() {
         name: formData.name.trim(),
         old_price: oldPriceValue,
         new_price: newPriceValue,
-        discount: discountValue,
-        price: newPriceValue, // Keep for backward compatibility
+        price: newPriceValue,
         description: formData.description.trim(),
         category: formData.category || null,
         stock: stockValue,
@@ -324,7 +309,7 @@ export default function CreateProduct() {
                 />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label
                   htmlFor="old_price"
@@ -368,24 +353,23 @@ export default function CreateProduct() {
 
               <div>
                 <label
-                  htmlFor="discount"
+                  htmlFor="stock"
                   className="block text-sm font-medium text-gray-700 mb-2"
                 >
-                  Discount (%)
+                  Stock Quantity
                 </label>
-                  <input
-                    type="number"
-                    id="discount"
-                    name="discount"
-                    step="0.1"
-                    min="0"
-                    max="100"
-                    value={formData.discount}
-                    onChange={handleChange}
-                    className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all bg-white"
-                    placeholder=""
-                  />
+                <input
+                  type="number"
+                  id="stock"
+                  name="stock"
+                  min="0"
+                  value={formData.stock}
+                  onChange={handleChange}
+                  className="w-full p-3 border border-neutral-200 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none transition-all bg-white"
+                  placeholder="0"
+                />
               </div>
+
               <div>
                 <label htmlFor="sizes" className="block text-sm font-medium text-gray-700 mb-2">
                   Sizes (Comma separated)

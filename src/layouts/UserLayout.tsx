@@ -73,7 +73,7 @@ export default function UserLayout() {
           <FiMenu className="w-7 h-7 text-primary-700" />
         </button>
         <h1 className="text-xl font-bold flex-1 text-center bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-700 bg-clip-text text-transparent drop-shadow-sm">
-          Treasure Ghana
+          Sardius Couture
         </h1>
         <Link
           to="/wishlist"
@@ -99,7 +99,7 @@ export default function UserLayout() {
           <FiMenu className="w-7 h-7 text-primary-700" />
         </button>
         <h1 className="text-xl font-bold flex-1 text-center bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-700 bg-clip-text text-transparent drop-shadow-sm">
-          Treasure Ghana
+          Sardius Couture
         </h1>
         <Link
           to="/wishlist"

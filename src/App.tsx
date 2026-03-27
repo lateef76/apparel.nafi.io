@@ -53,6 +53,7 @@ const NewsletterAdmin = lazy(() => import("./pages/admin/Newsletter"));
 const PreviewShop = lazy(() => import("./pages/admin/PreviewShop"));
 const AdminUsers = lazy(() => import("./pages/admin/Users"));
 const AdminSettings = lazy(() => import("./pages/admin/Settings"));
+const AdminLowStock = lazy(() => import("./pages/admin/LowStock"));
 
 // Loading component
 const PageLoader = () => (
@@ -174,6 +175,7 @@ function App() {
               <Route path="preview" element={<PreviewShop />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="settings" element={<AdminSettings />} />
+              <Route path="low-stock" element={<AdminLowStock />} />
             </Route>
           </Routes>
         </Suspense>

@@ -70,7 +70,7 @@ export default function UserSidebar({ isOpen, onClose }: { isOpen: boolean; onCl
         <div className="px-4 md:px-6 pt-6 pb-4 border-b border-gray-200 bg-white">
           <div className="flex items-center justify-center relative min-h-[40px]">
             <span className="font-serif font-bold text-xl bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-700 bg-clip-text text-transparent drop-shadow-sm">
-              Treasure Ghana
+              Sardius Couture
             </span>
             <button
               onClick={onClose}
@@ -123,7 +123,7 @@ export default function UserSidebar({ isOpen, onClose }: { isOpen: boolean; onCl
 
           {/* Footer text */}
           <div className="mt-6 pt-4 border-t border-gray-200 text-center">
-            <p className="text-xs text-gray-500 mb-1">© 2024 Treasure Ghana</p>
+            <p className="text-xs text-gray-500 mb-1">© 2024 Sardius Couture</p>
             <p className="text-xs text-gray-400">Fashion Forward</p>
           </div>
         </div>

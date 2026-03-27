@@ -15,6 +15,7 @@ import {
   FiStar,
 } from "react-icons/fi";
 import { GiDress, GiHighHeel, GiHandBag } from "react-icons/gi";
+import { useSettings } from "../hooks/useSettings";
 
 export default function Home() {
   const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
@@ -23,16 +24,17 @@ export default function Home() {
   const featuredSliderRef = useRef<HTMLDivElement>(null);
   const isHoveredRef = useRef(false);
 
-  // Hero background images
-  const heroImages = [
-    "https://lh3.googleusercontent.com/p/AF1QipM4u8ngMJlvMbSo_9Jrtwi8l-LJZ9N5LIOlnoQn=s1360-w1360-h1020-rw",
-    "https://lh3.googleusercontent.com/p/AF1QipNNn81C9wYrssaZEDml6_HbcBNPZUID63NYtBVM=s1360-w1360-h1020-rw",
-    "https://lh3.googleusercontent.com/p/AF1QipM_YQR9yMVcItQaHp-KDRPTbn9XYLCmCFCn1elH=s1920-w1920-h1080-rw",
-    "https://lh3.googleusercontent.com/p/AF1QipMwTxglHpY3LdsJrK1I0hiX0U97C_BGGA5qaQY2=s1920-w1920-h1080-rw",
+  const { homeSettings } = useSettings();
+  const heroImages = homeSettings?.hero_images || [
+    "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536911/photo_2026-03-26_14-52-01_pjkoqc.jpg",
+    "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536913/photo_2026-03-26_14-51-54_c41tnw.jpg",
+    "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536188/SaveClip.App_481015168_18147451525367573_2038958656313325957_n_kchgck.webp",
+    "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536186/SaveClip.App_625844966_18115282672539351_3952790482147278936_n_sozfie.webp",
   ];
 
   // Auto-rotate images
   useEffect(() => {
+    if (heroImages.length === 0) return;
     const interval = setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % heroImages.length);
     }, 8000);
@@ -121,7 +123,7 @@ export default function Home() {
   return (
     <div className="bg-neutral-50">
       {/* Hero Section with Image Slider Background */}
-      <section className="relative h-screen flex items-center justify-center overflow-hidden">
+      <section className="relative min-h-screen lg:min-h-[150vh] flex items-center justify-center overflow-hidden">
         {/* Image Slides with Fade Transition */}
         <div className="absolute inset-0 w-full h-full">
           {heroImages.map((src, index) => (
@@ -133,8 +135,8 @@ export default function Home() {
             >
               <img
                 src={src}
-                alt={`Treasure Ghana ${index + 1}`}
-                className="absolute min-w-full min-h-full object-cover"
+                alt={`Sardius Couture ${index + 1}`}
+                className="w-full h-full object-cover object-center"
               />
             </div>
           ))}
@@ -145,22 +147,32 @@ export default function Home() {
         {/* Content */}
         <div className="relative z-10 max-w-4xl mx-auto px-3 sm:px-4 text-center text-white">
           <div className="inline-block px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-4 sm:mb-6 animate-fade-in">
-            <span className="text-white/90 text-xs tracking-[0.15em] sm:tracking-[0.2em] uppercase">
-              ✨ Treasure Ghana - Est. 2024
+            <span className="text-white/90 text-sm tracking-[0.15em] sm:tracking-[0.2em] uppercase">
+              {homeSettings?.hero_badge || "Sardius Couture - Est. 2024"}
             </span>
           </div>
 
           <h1 className="text-6xl sm:text-7xl lg:text-8xl font-light text-white mb-4 sm:mb-6 leading-tight animate-fade-in-up">
-            Where Style
-            <span className="block font-serif italic text-primary-400 mt-1 sm:mt-2">
-              Meets Elegance
-            </span>
+            {homeSettings?.hero_title?.split('\n').map((line, i) => (
+              <span key={i} className="block">
+                {i === 1 ? (
+                   <span className="font-serif italic text-primary-400 mt-1 sm:mt-2">
+                     {line}
+                   </span>
+                ) : line}
+              </span>
+            )) || (
+              <>
+                Where Style
+                <span className="block font-serif italic text-primary-400 mt-1 sm:mt-2">
+                  Meets Elegance
+                </span>
+              </>
+            )}
           </h1>
 
           <p className="text-xl sm:text-xl md:text-xl text-white/85 mb-8 sm:mb-12 max-w-2xl mx-auto font-light animate-fade-in-up animation-delay-200 px-2">
-            Discover our carefully curated collection of timeless pieces
-            designed for the modern individual who values quality and
-            authenticity.
+            {homeSettings?.hero_subtitle || "Discover our carefully curated collection of timeless pieces designed for the modern individual who values quality and authenticity."}
           </p>
 
           {/* Slide Indicators */}
@@ -262,12 +274,11 @@ export default function Home() {
               New Collection
             </span>
             <h2 className="text-4xl sm:text-5xl md:text-5xl lg:text-5xl font-light text-gray-900 mb-4 sm:mb-6">
-              Featured Pieces
+              {homeSettings?.featured_title || "Featured Pieces"}
             </h2>
             <div className="w-12 sm:w-16 h-1 bg-gradient-to-r from-primary-700 to-primary-500 mx-auto mb-4 sm:mb-6"></div>
             <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-2xl mx-auto px-2">
-              Handpicked pieces from our latest collection that define timeless
-              elegance
+              {homeSettings?.featured_subtitle || "Handpicked pieces from our latest collection that define timeless elegance"}
             </p>
           </div>
 
@@ -339,35 +350,27 @@ export default function Home() {
               Our Heritage
             </span>
             <h2 className="text-5xl sm:text-6xl md:text-6xl font-light text-gray-900 mb-6 sm:mb-8">
-              <span className="font-serif italic text-primary-700">
-                Crafted with
-              </span>{" "}
-              Purpose
+              {homeSettings?.story_title || "Crafted with Purpose"}
             </h2>
           </div>
 
           <div className="prose prose-lg max-w-none text-center">
             <p className="text-base sm:text-lg md:text-xl text-gray-700 leading-relaxed mb-6 sm:mb-8 px-2">
-              At{" "}
-              <span className="font-semibold text-primary-700">
-                Treasure Ghana
-              </span>
-              , we believe that true style is found in simplicity and
-              authenticity. Each piece is thoughtfully designed to become a
-              cherished part of your wardrobe, transcending seasons and trends.
+              {homeSettings?.story_text || (
+                <>
+                  At <span className="font-semibold text-primary-700">Sardius Couture</span>, we believe that true style is found in simplicity and authenticity. Each piece is thoughtfully designed to become a cherished part of your wardrobe, transcending seasons and trends.
+                </>
+              )}
             </p>
             <p className="text-base sm:text-lg md:text-xl text-gray-700 leading-relaxed px-2">
-              We're committed to sustainable practices and ethical sourcing,
-              ensuring that every garment tells a story of quality and care.
-              Founded on the principle that fashion should be accessible without
-              compromising on excellence.
+              {homeSettings?.story_secondary_text || "We're committed to sustainable practices and ethical sourcing, ensuring that every garment tells a story of quality and care. Founded on the principle that fashion should be accessible without compromising on excellence."}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 mt-10 sm:mt-16 pt-10 sm:pt-16 border-t border-gray-200">
             <div className="text-center">
               <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-1 sm:mb-2">
-                500+
+                {homeSettings?.stats?.customers || "500+"}
               </p>
               <p className="text-xs sm:text-sm md:text-base text-gray-600 font-medium">
                 Happy Customers
@@ -375,7 +378,7 @@ export default function Home() {
             </div>
             <div className="text-center">
               <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-1 sm:mb-2">
-                1000+
+                {homeSettings?.stats?.products_sold || "1000+"}
               </p>
               <p className="text-xs sm:text-sm md:text-base text-gray-600 font-medium">
                 Products Sold
@@ -383,7 +386,7 @@ export default function Home() {
             </div>
             <div className="text-center">
               <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-1 sm:mb-2">
-                4.9★
+                {homeSettings?.stats?.rating || "4.9★"}
               </p>
               <p className="text-xs sm:text-sm md:text-base text-gray-600 font-medium">
                 Average Rating

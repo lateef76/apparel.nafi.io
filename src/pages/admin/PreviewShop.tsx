@@ -16,12 +16,6 @@ export default function PreviewShop() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
-  const categories = [
-    "shoes",
-    "bags",
-    "shirt",
-    "other",
-  ];
 
   useEffect(() => {
     fetchProducts();
@@ -44,6 +38,13 @@ export default function PreviewShop() {
       setLoading(false);
     }
   }
+
+  const categories = [
+    "all",
+    ...Array.from(
+      new Set(products.map((p: any) => p.category).filter(Boolean))
+    ).sort(),
+  ];
 
   const filteredProducts = products.filter((product: any) => {
     const matchesSearch =
@@ -128,7 +129,7 @@ export default function PreviewShop() {
               className="w-full px-4 py-2 sm:py-3 border-2 border-primary-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-600 transition-all text-sm sm:text-base outline-none appearance-none bg-white"
             >
               <option value="all">All Categories</option>
-              {categories.map((cat) => (
+              {categories.filter(c => c !== "all").map((cat) => (
                 <option key={cat} value={cat}>
                   {cat.charAt(0).toUpperCase() + cat.slice(1)}
                 </option>

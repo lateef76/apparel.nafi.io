@@ -79,6 +79,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+
+    // Dashboard Settings (admin-only persistent UI state)
+    match /dashboard_settings/{document=**} {
+      allow read, write: if isAdmin();
+    }
   }
 }
 // Note: These rules must be deployed to the Firebase Console to take effect.
