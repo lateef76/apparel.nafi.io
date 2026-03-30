@@ -5,6 +5,7 @@ import ProductCard from "../components/ProductCard";
 import NewsletterForm from "../components/NewsletterForm";
 import { collection, query, limit, getDocs, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { getCategories } from "../services/searchService";
 import {
   FiShoppingBag,
   FiArrowRight,
@@ -14,18 +15,29 @@ import {
   FiShield,
   FiStar,
 } from "react-icons/fi";
-import { GiDress, GiHighHeel, GiHandBag } from "react-icons/gi";
-import { useSettings } from "../hooks/useSettings";
+import { MdCheckroom, MdLocalLaundryService, MdMan } from "react-icons/md";
+
+import type { Product } from "../types";
 
 export default function Home() {
-  const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [slideIndex, setSlideIndex] = useState(0);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
   const featuredSliderRef = useRef<HTMLDivElement>(null);
   const isHoveredRef = useRef(false);
 
-  const { homeSettings } = useSettings();
-  const heroImages = homeSettings?.hero_images || [
+  // Icon mapping for categories
+  const categoryIconMap: { [key: string]: any } = {
+    "shirt": MdCheckroom,
+    "shoes": MdLocalLaundryService,
+    "bags": MdMan,
+    "other": MdCheckroom,
+  };
+
+  // Hero background images - Sardius Couture from Cloudinary
+  const heroImages = [
     "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536911/photo_2026-03-26_14-52-01_pjkoqc.jpg",
     "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536913/photo_2026-03-26_14-51-54_c41tnw.jpg",
     "https://res.cloudinary.com/dxjrmcfmm/image/upload/v1774536188/SaveClip.App_481015168_18147451525367573_2038958656313325957_n_kchgck.webp",
@@ -34,7 +46,6 @@ export default function Home() {
 
   // Auto-rotate images
   useEffect(() => {
-    if (heroImages.length === 0) return;
     const interval = setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % heroImages.length);
     }, 8000);
@@ -66,6 +77,21 @@ export default function Home() {
 
         if (isMounted && products) {
           setFeaturedProducts(products || []);
+        }
+
+        // Fetch categories dynamically
+        try {
+          const fetchedCategories = await getCategories();
+          if (isMounted) {
+            setCategories(fetchedCategories);
+            setCategoryError(null);
+          }
+        } catch (err) {
+          console.error("Error fetching categories:", err);
+          if (isMounted) {
+            setCategoryError("Failed to load categories");
+            setCategories([]);
+          }
         }
       } catch (err) {
         console.error("Error:", err);
@@ -147,32 +173,22 @@ export default function Home() {
         {/* Content */}
         <div className="relative z-10 max-w-4xl mx-auto px-3 sm:px-4 text-center text-white">
           <div className="inline-block px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-4 sm:mb-6 animate-fade-in">
-            <span className="text-white/90 text-sm tracking-[0.15em] sm:tracking-[0.2em] uppercase">
-              {homeSettings?.hero_badge || "Sardius Couture - Est. 2024"}
+            <span className="text-white/90 text-xs tracking-[0.15em] sm:tracking-[0.2em] uppercase">
+              Sardius Couture - Est. 2024
             </span>
           </div>
 
           <h1 className="text-6xl sm:text-7xl lg:text-8xl font-light text-white mb-4 sm:mb-6 leading-tight animate-fade-in-up">
-            {homeSettings?.hero_title?.split('\n').map((line, i) => (
-              <span key={i} className="block">
-                {i === 1 ? (
-                   <span className="font-serif italic text-primary-400 mt-1 sm:mt-2">
-                     {line}
-                   </span>
-                ) : line}
-              </span>
-            )) || (
-              <>
-                Where Style
-                <span className="block font-serif italic text-primary-400 mt-1 sm:mt-2">
-                  Meets Elegance
-                </span>
-              </>
-            )}
+            Where Style
+            <span className="block font-serif italic text-primary-400 mt-1 sm:mt-2">
+              Meets Elegance
+            </span>
           </h1>
 
           <p className="text-xl sm:text-xl md:text-xl text-white/85 mb-8 sm:mb-12 max-w-2xl mx-auto font-light animate-fade-in-up animation-delay-200 px-2">
-            {homeSettings?.hero_subtitle || "Discover our carefully curated collection of timeless pieces designed for the modern individual who values quality and authenticity."}
+            Discover our carefully curated collection of timeless pieces
+            designed for the modern individual who values quality and
+            authenticity.
           </p>
 
           {/* Slide Indicators */}
@@ -274,11 +290,12 @@ export default function Home() {
               New Collection
             </span>
             <h2 className="text-4xl sm:text-5xl md:text-5xl lg:text-5xl font-light text-gray-900 mb-4 sm:mb-6">
-              {homeSettings?.featured_title || "Featured Pieces"}
+              Featured Pieces
             </h2>
             <div className="w-12 sm:w-16 h-1 bg-gradient-to-r from-primary-700 to-primary-500 mx-auto mb-4 sm:mb-6"></div>
             <p className="text-sm sm:text-base md:text-lg text-gray-600 max-w-2xl mx-auto px-2">
-              {homeSettings?.featured_subtitle || "Handpicked pieces from our latest collection that define timeless elegance"}
+              Handpicked pieces from our latest collection that define timeless
+              elegance
             </p>
           </div>
 
@@ -350,27 +367,35 @@ export default function Home() {
               Our Heritage
             </span>
             <h2 className="text-5xl sm:text-6xl md:text-6xl font-light text-gray-900 mb-6 sm:mb-8">
-              {homeSettings?.story_title || "Crafted with Purpose"}
+              <span className="font-serif italic text-primary-700">
+                Crafted with
+              </span>{" "}
+              Purpose
             </h2>
           </div>
 
           <div className="prose prose-lg max-w-none text-center">
             <p className="text-base sm:text-lg md:text-xl text-gray-700 leading-relaxed mb-6 sm:mb-8 px-2">
-              {homeSettings?.story_text || (
-                <>
-                  At <span className="font-semibold text-primary-700">Sardius Couture</span>, we believe that true style is found in simplicity and authenticity. Each piece is thoughtfully designed to become a cherished part of your wardrobe, transcending seasons and trends.
-                </>
-              )}
+              At{" "}
+              <span className="font-semibold text-primary-700">
+                Sardius Couture
+              </span>
+              , we believe that true style is found in simplicity and
+              authenticity. Each piece is thoughtfully designed to become a
+              cherished part of your wardrobe, transcending seasons and trends.
             </p>
             <p className="text-base sm:text-lg md:text-xl text-gray-700 leading-relaxed px-2">
-              {homeSettings?.story_secondary_text || "We're committed to sustainable practices and ethical sourcing, ensuring that every garment tells a story of quality and care. Founded on the principle that fashion should be accessible without compromising on excellence."}
+              We're committed to sustainable practices and ethical sourcing,
+              ensuring that every garment tells a story of quality and care.
+              Founded on the principle that fashion should be accessible without
+              compromising on excellence.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 mt-10 sm:mt-16 pt-10 sm:pt-16 border-t border-gray-200">
             <div className="text-center">
               <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-1 sm:mb-2">
-                {homeSettings?.stats?.customers || "500+"}
+                500+
               </p>
               <p className="text-xs sm:text-sm md:text-base text-gray-600 font-medium">
                 Happy Customers
@@ -378,7 +403,7 @@ export default function Home() {
             </div>
             <div className="text-center">
               <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-1 sm:mb-2">
-                {homeSettings?.stats?.products_sold || "1000+"}
+                1000+
               </p>
               <p className="text-xs sm:text-sm md:text-base text-gray-600 font-medium">
                 Products Sold
@@ -386,7 +411,7 @@ export default function Home() {
             </div>
             <div className="text-center">
               <p className="text-3xl sm:text-4xl font-light text-primary-700 mb-1 sm:mb-2">
-                {homeSettings?.stats?.rating || "4.9★"}
+                4.9★
               </p>
               <p className="text-xs sm:text-sm md:text-base text-gray-600 font-medium">
                 Average Rating
@@ -407,42 +432,29 @@ export default function Home() {
           </div>
 
           <div className="flex overflow-x-auto md:grid md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 pb-4 scrollbar-hide snap-x">
-            {[
-              {
-                name: "Bags",
-                icon: GiHandBag,
-                query: "bags",
-              },
-              {
-                name: "Shirts",
-                icon: GiDress,
-                query: "shirt",
-              },
-              {
-                name: "Shoes",
-                icon: GiHighHeel,
-                query: "shoe",
-              },
-            ].map((category, index) => (
-              <Link
-                key={index}
-                to={`/shop?category=${category.query}`}
-                className="group relative h-56 sm:h-72 md:h-80 bg-white rounded-3xl border border-primary-50 shadow-sm hover:shadow-xl transition-all transform hover:-translate-y-2 flex flex-col items-center justify-center p-6 text-center shrink-0 w-[75vw] md:w-auto snap-start"
-              >
-                <div className="w-28 h-28 bg-primary-50 rounded-full flex items-center justify-center mb-6 group-hover:bg-primary-100 transition-colors duration-500">
-                  <category.icon className="h-14 w-14 text-primary-600 group-hover:scale-110 transition-transform duration-500" />
-                </div>
-                <h3 className="text-xl sm:text-2xl font-serif font-bold text-gray-900 mb-2">
-                  {category.name}
-                </h3>
-                <div className="flex items-center text-primary-600 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
-                  <span className="text-sm font-semibold uppercase tracking-wider">
-                    Shop Now
-                  </span>
-                  <FiArrowRight className="ml-2 h-4 w-4" />
-                </div>
-              </Link>
-            ))}
+            {categories.map((category) => {
+              const IconComponent = categoryIconMap[category.toLowerCase()] || MdCheckroom;
+              return (
+                <Link
+                  key={category}
+                  to={`/shop?category=${category}`}
+                  className="group relative h-56 sm:h-72 md:h-80 bg-white rounded-3xl border border-primary-50 shadow-sm hover:shadow-xl transition-all transform hover:-translate-y-2 flex flex-col items-center justify-center p-6 text-center shrink-0 w-[75vw] md:w-auto snap-start"
+                >
+                  <div className="w-28 h-28 bg-primary-50 rounded-full flex items-center justify-center mb-6 group-hover:bg-primary-100 transition-colors duration-500">
+                    <IconComponent className="h-14 w-14 text-primary-600 group-hover:scale-110 transition-transform duration-500" />
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-serif font-bold text-gray-900 mb-2 capitalize">
+                    {category}
+                  </h3>
+                  <div className="flex items-center text-primary-600 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
+                    <span className="text-sm font-semibold uppercase tracking-wider">
+                      Shop Now
+                    </span>
+                    <FiArrowRight className="ml-2 h-4 w-4" />
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
