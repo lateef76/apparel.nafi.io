@@ -30,10 +30,10 @@ export default function Home() {
 
   // Icon mapping for categories
   const categoryIconMap: { [key: string]: any } = {
-    "shirt": MdCheckroom,
-    "shoes": MdLocalLaundryService,
-    "bags": MdMan,
-    "other": MdCheckroom,
+    shirt: MdCheckroom,
+    shoes: MdLocalLaundryService,
+    bags: MdMan,
+    other: MdCheckroom,
   };
 
   // Hero background images - Sardius Couture from Cloudinary
@@ -433,7 +433,8 @@ export default function Home() {
 
           <div className="flex overflow-x-auto md:grid md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 pb-4 scrollbar-hide snap-x">
             {categories.map((category) => {
-              const IconComponent = categoryIconMap[category.toLowerCase()] || MdCheckroom;
+              const IconComponent =
+                categoryIconMap[category.toLowerCase()] || MdCheckroom;
               return (
                 <Link
                   key={category}
